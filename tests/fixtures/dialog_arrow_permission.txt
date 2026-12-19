@@ -1,0 +1,22 @@
+● 두 모델 모두 JSON 으로 잘 열립니다. 게시한 다음 GLB asset 을 지우겠습니다.
+
+  Calling Claude Artifacts 5 times…
+  ⎿  Updated ⧉ https://claude.ai/artifact/N24BBhopu5Km8iaX3FnrjZ
+
+────────────────────────────────────────────────────────────────────────────────
+ Tool use
+ Claude Artifacts — Delete one of this artifact’… Tool: (MCP)
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ slug: "aa359cd7-4ab3-46c3-bc7c-2800d04c7db0"
+ id: "438f84c2629cb727504d18d01204debb"
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ About the Claude Artifacts — Delete one of this artifact’… Tool:
+ │ Delete one asset from an artifact of yours that nobody else can open, or whose
+ │ the artifact's title in artifact_title. This cannot be undone: every version…
+ (ctrl+o to expand description)
+
+ Do you want to proceed?
+ ❯ No
+   Yes
+
+ Esc to cancel · Tab to amend · ctrl+x r to report unwanted prompt

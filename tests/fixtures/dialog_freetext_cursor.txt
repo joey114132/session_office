@@ -1,0 +1,20 @@
+────────────────────────────────────────────────────────────────────────────────
+  Ask  영상 종류   VoiceStudio   Submit
+
+  │ Black Noon Diaries 에 올릴 영상은 어떤 걸로 할까요? 기존 시리즈 'Milo
+  │ After Dark' 는 막대인간 2.5D 그림체이고, Part 1·2 는 두 달 동안 조회수
+  │ 2~3회입니다. Part 3 은 대본까지만 있습니다.
+    1. 새 단독 영상 (Recommended)
+       higgsfield-faceless-video 로 Higgsfield 영상을 최대한 쓰는 새 단독
+       영상을 만듭니다. 기존 시리즈에 지킬 시청자가 없어서 그림체를 바꿔도
+       잃는 것이 없습니다. 주제는 youtube 스킬로 제가 골라 보고합니다.
+    2. Milo Part 3 를 Higgsfield 로
+       이미 써 둔 Part 3 대본을 Higgsfield 시네마틱 영상으로 만듭니다. Part
+       1·2 와 그림체가 달라집니다.
+    3. Milo Part 3 그대로
+       기존 막대인간 그림체 그대로 만들고, Higgsfield 는 썸네일과 일부
+       삽입컷에만 씁니다.
+  ❯ 4. https://www.instagram.com/p/DgSbcrbkV_D/?hvrq=MWc2NnN5bGRqeDNubw==
+       11111111114444444441444444
+
+  enter to submit · ctrl+g to edit in VS Code · esc to cancel

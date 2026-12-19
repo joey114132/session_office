@@ -1,0 +1,20 @@
+
+∷ Compacted while idle, before the prompt
+  cache expired · turn off with
+  "idleCompaction": false in settings.json
+  ⎿  SessionStart:resume says: bkit Vibecoding Kit
+     v2.1.41 activated (Claude Code)
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  This session belongs to another account
+
+  Started as    user@example.com
+  Logged in as  user@example.com
+
+  ❯ Exit Claude Code
+    Change login
+    Copy to user@example.com and continue
+    Continue, and don't ask again for
+    user@example.com → user@example.com
+
+
+  enter to confirm · esc to exit

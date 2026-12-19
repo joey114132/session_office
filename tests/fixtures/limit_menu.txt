@@ -1,0 +1,14 @@
+
+● Agent "v46 158/188 build" failed: Agent terminated early due to an API error: You've hit your weekly limit · resets Dec 12, 2am (Asia/Seoul) · out of usage
+  credits (error type rate_limit, HTTP 429, request id req_011ChqxEyJbL6udfZTrA3Vj2, model sent to the API: claude-sonnet-5-5)
+  ⎿  You've hit your weekly limit · resets Dec 12, 2am (Asia/Seoul) · out of usage credits
+
+● Stopped watching 1 artifact watch (the signed-in account changed)
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  What do you want to do?
+
+  ❯ 1. Stop and wait for limit to reset
+    2. Wait here, then continue automatically at Dec 12, 2am
+    3. Add funds to continue with usage credits
+
+  Enter to confirm · Esc to cancel

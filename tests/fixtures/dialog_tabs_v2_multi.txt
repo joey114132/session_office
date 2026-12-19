@@ -1,0 +1,16 @@
+  'x','y','z'. Do nothing else.
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  one ✔   many   Submit
+
+  Which letters do you pick?
+  ❯ 1. [ ] x
+           Option x
+    2. [ ] y
+           Option y
+    3. [ ] z
+           Option z
+    4. [ ] Type something else
+       Next
+
+  ↑/↓ to navigate · ←/→ to switch · Space to toggle · Esc to cancel

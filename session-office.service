@@ -1,0 +1,13 @@
+[Unit]
+Description=Session office (phone view of herdr agent sessions)
+After=network-online.target tailscaled.service
+
+[Service]
+WorkingDirectory=%h/session_office
+ExecStart=/usr/bin/python3 -m office.server
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

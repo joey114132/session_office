@@ -1,0 +1,12 @@
+  'x','y','z'. Do nothing else.
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  one ✔   many ✔   Submit
+
+  one:   blue
+  many:  x, z
+
+  ❯ 1. Submit answers
+    2. Cancel
+
+  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel

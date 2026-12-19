@@ -1,0 +1,14 @@
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · pick
+
+  Which options do you pick?
+  ❯ 1. [ ] alpha
+           Option alpha
+    2. [✔] beta
+           Option beta
+    3. [✔] gamma
+           Option gamma
+    4. [ ] Type something else
+       Submit
+
+  ↑/↓ to navigate · Space to toggle · Esc to cancel
