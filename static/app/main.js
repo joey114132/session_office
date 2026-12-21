@@ -1,4 +1,5 @@
 // 세션 사무실 진입점: 폴링, 헤더, 아래 세션 띠, 표시(! ?)와 이름표 오버레이, 계정 메뉴, 뒤로가기 층
+import { initSettings } from './prefs.js';
 import { Office, loadAssets } from '/static/app/office.js';
 import { createChat } from '/static/app/chat.js';
 import { lookFor, dressFor, fieldLabel } from '/static/app/look.js';
@@ -41,6 +42,7 @@ addEventListener("popstate", () => { if (ignorePops > 0) { ignorePops--; if (!ig
 const viewer = createViewer({ push: pushLayer, pop: popLayer });
 const chat = createChat({ api, refreshState: () => tick(), toast, viewer, paintAvatars: () => paintAvatars() });
 const manage = createManage({ api, toast, pushLayer, popLayer, refresh: () => tick() });
+initSettings({ pushLayer, popLayer });
 const view = s => ({ ...s, color: COLOR[s.state], label: LABEL[s.state], fieldLabel: fieldLabel(s.field) });
 // ---------- 세션 닫기: 꾹 눌러 집은 일꾼을 아래 가운데 휴지통에 놓는다 ----------
 // 닫은 세션은 ＋ 창의 "닫은 세션 다시 열기"에서 되살릴 수 있다

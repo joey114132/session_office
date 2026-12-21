@@ -229,6 +229,18 @@ class Names(unittest.TestCase):
         a = [agent("p9", "idle", None, "codex", None, "codex")]
         self.assertEqual(server.snapshot(a, {}, lambda sid: "", names={"p9": "코덱스 일꾼"})[0]["name"], "코덱스 일꾼")
 
+    def test_species_chosen_at_creation_is_keyed_by_pane(self):
+        a = [agent("p1", "idle", None), agent("p2", "idle", None, sid="s2")]
+        out = {s["pane"]: s for s in server.snapshot(a, {}, lambda sid: "", species={"p1": "komi"})}
+        self.assertEqual(out["p1"]["species"], "komi")
+        self.assertEqual(out["p2"]["species"], "")   # random: the page hashes the pane id as before
+
+    def test_clean_species(self):
+        self.assertEqual(server.clean_species("kinoko"), "kinoko")
+        self.assertEqual(server.clean_species(""), "")
+        self.assertEqual(server.clean_species("../x"), "")
+        self.assertEqual(server.clean_species("A" * 40), "")
+
     def test_rename_key_and_cleaning(self):
         self.assertEqual(server.name_key({"pane_id": "p1", "agent_session": {"value": "sid-x"}}), "sid-x")
         self.assertEqual(server.name_key({"pane_id": "p1"}), "p1")

@@ -72,6 +72,7 @@ The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's stat
 - A dog next to the desk for each running subagent, a cat for each background shell command.
 - Tap the **?** or **!** counter at the top to jump to the next session in that state.
 - The header shows how much of your weekly and 5-hour Claude usage is left.
+- English or Korean UI, light or dark theme: open **Settings** with the gear button (top bar on wide screens, above the zoom buttons on phones). The language follows your browser until you pick one.
 
 **The chat**
 - The whole conversation, including each tool call: diffs, commands and file reads, folded to one line until you tap them.
@@ -82,7 +83,7 @@ The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's stat
 - Type `/` for a picker of built-in commands and your skills. The "링크" button lists every URL the session wrote.
 
 **Sessions**
-- Start a new Claude Code or Codex session in any folder under your home with the **+** button, or resume a past one.
+- Start a new Claude Code or Codex session in any folder under your home with the **+** button, or resume a past one. Pick its character, or leave it on Random.
 - Rename a session by tapping its name in the chat header.
 - Close one by holding its character and dropping it on the trash.
 

@@ -1,6 +1,7 @@
 // 안전한 Markdown 렌더러: DOM 은 createElement/textContent 로만 만든다(대화 글을 innerHTML 에 넣지 않는다)
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const text = s => document.createTextNode(s);
+import { t } from './i18n.js';
 const SAFE_URL = /^https?:\/\/[^\s<>"']+$/i;
 
 // 링크와 로컬 미디어 경로 찾기. 맨 URL 은 한글 앞에서 끊는다(URL 바로 뒤에 붙은 조사 "을 를 에 입니다" 는 주소가 아니다)
@@ -92,8 +93,8 @@ export function copyText(t) {
 }
 function codeBox(pre, src) {
   const w = el('div', 'codew'), b = el('button', 'cpy'); w.dataset.copy = src;
-  b.type = 'button'; b.textContent = '복사'; b.setAttribute('aria-label', '코드 복사');
-  b.addEventListener('click', (e) => { e.stopPropagation(); copyText(w.dataset.copy).then(() => { b.textContent = '복사됨'; }, () => { b.textContent = '실패'; }).finally(() => setTimeout(() => { b.textContent = '복사'; }, 1400)); });
+  b.type = 'button'; b.textContent = t('복사'); b.setAttribute('aria-label', t('코드 복사'));
+  b.addEventListener('click', (e) => { e.stopPropagation(); copyText(w.dataset.copy).then(() => { b.textContent = t('복사됨'); }, () => { b.textContent = t('실패'); }).finally(() => setTimeout(() => { b.textContent = t('복사'); }, 1400)); });
   w.append(pre, b); return w;
 }
 function codeWithPaths(src, code) {

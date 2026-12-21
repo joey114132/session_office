@@ -1,6 +1,7 @@
 // 세션 관리 창: 새 세션(일꾼) 만들기와 닫은 세션 다시 열기
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+import { SPECIES } from './look.js';
 const short = p => String(p || '').replace(/^\/home\/[^/]+/, '~');
 function ago(sec) { const m = Math.max(1, Math.round((Date.now() / 1000 - sec) / 60)); return m < 60 ? m + '분 전' : m < 60 * 24 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
 
@@ -19,6 +20,7 @@ export function createManage({ api, toast, pushLayer, popLayer, refresh }) {
     const cwd = $('mk-cwd'), kind = $('mk-kind'), list = $('mk-hist'), keep = cwd.value;
     cwd.replaceChildren(...(d.folders || []).map(f => { const o = el('option', '', short(f)); o.value = f; return o; })); const other = el('option', '', '직접 입력…'); other.value = '__other'; cwd.append(other);
     if ([...cwd.options].some(o => o.value === keep)) cwd.value = keep; $('mk-cwd2').hidden = cwd.value !== '__other';
+    const ch = $('mk-char'); if (!ch.options.length) { const o = el('option', '', '랜덤'); o.value = ''; ch.append(o, ...Object.entries(SPECIES).map(([k, v]) => { const x = el('option', '', v.label); x.value = k; return x; })); }   // 고르지 않으면 지금처럼 세션마다 정해진다(사용자 2026-12-21 "내껀 랜덤")
     kind.replaceChildren(...(d.kinds || ['claude']).map(k => { const o = el('option', '', k); o.value = k; return o; }));
     const hist = Array.isArray(d.history) ? d.history : []; $('mk-empty').hidden = hist.length > 0;
     list.replaceChildren(...hist.map(h => { const li = el('li'), b = el('button'); b.type = 'button'; b.disabled = busy;
@@ -33,7 +35,7 @@ export function createManage({ api, toast, pushLayer, popLayer, refresh }) {
   $('mk-cwd').onchange = e => { $('mk-cwd2').hidden = e.target.value !== '__other'; if (!$('mk-cwd2').hidden) $('mk-cwd2').focus(); };
   $('mk-form').onsubmit = e => { e.preventDefault(); const sel = $('mk-cwd').value, cwd = sel === '__other' ? $('mk-cwd2').value.trim() : sel, name = $('mk-name').value.trim();
     if (!cwd) { toast('폴더를 골라 주세요'); return; }
-    send({ action: 'new', kind: $('mk-kind').value, cwd, name: name || cwd.split('/').filter(Boolean).pop() || '세션' }, '새 세션을 만드는 중입니다. 곧 사무실에 나타납니다').then(() => { if (box.hidden) $('mk-name').value = ''; }); };
+    send({ action: 'new', kind: $('mk-kind').value, species: $('mk-char').value, cwd, name: name || cwd.split('/').filter(Boolean).pop() || '세션' }, '새 세션을 만드는 중입니다. 곧 사무실에 나타납니다').then(() => { if (box.hidden) $('mk-name').value = ''; }); };
   document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) close(); });
   return { open, close, get busy() { return busy; } };
 }

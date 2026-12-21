@@ -66,7 +66,7 @@ export function allowed(e, chosen, hair, forced) {
   return true;
 }
 
-export function lookFor(id, kind = '') {
+export function lookFor(id, kind = '', chosen = '') {
   const r = mulberry(fnv(id)), pick = a => a[Math.floor(r() * a.length)];
   const forced = kind === 'codex' ? 'Hat_Codex' : kind === 'agy' ? 'Hat_Agy' : null;
   const hair = 'Hair_H';
@@ -80,7 +80,7 @@ export function lookFor(id, kind = '') {
   const hc = r(), hairColor = hc < 0.04 ? HAIR_COLORS[6] : hc < 0.08 ? HAIR_COLORS[7] : HAIR_COLORS[Math.floor((hc - 0.08) / 0.92 * 6)];
   const shirtHue = Math.round(r() * 360), skin = pick(SKIN), pants = pick(PANTS);
   const colors = {}; for (const k of ['Tie', 'Scarf', 'Bow', 'Bandana', 'Cap_Back', 'Hat_Bucket', 'Backpack', 'Apron']) colors[k] = pick(ACCENT);
-  const sh = fnv('species:' + id), g = (sh >>> 4) % 8, species = Object.keys(SPECIES)[sh % 4];   // 따로 해시한다. 2026-12-17 새 종은 일부만 가져가서 나머지 세션의 캐릭터는 그대로다
+  const sh = fnv('species:' + id), g = (sh >>> 4) % 8, species = SPECIES[chosen] ? chosen : Object.keys(SPECIES)[sh % 4];   // 따로 해시한다. 2026-12-17 새 종은 일부만 가져가서 나머지 세션의 캐릭터는 그대로다
   const h2 = fnv('face:' + id), faceStyle = FACE_STYLES[h2 % 4], eyeColor = EYE_COLORS[(h2 >>> 3) % EYE_COLORS.length], weapon = WEAPONS[(h2 >>> 7) % WEAPONS.length];
   const headItem = extras.some(e => HEAD_ITEMS.includes(e));
   return {

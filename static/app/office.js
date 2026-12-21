@@ -222,7 +222,7 @@ class Agent {
   constructor(o, s) {
     this.o = o; this.pane = s.pane; this.kind = s.kind; this.mode = null; this.queue = []; this.task = null; this.desk = 0;
     this.root = new THREE.Group(); this.yaw = Math.PI; this.sitTarget = 0; this.atSeat = false; this.extraNode = -1; this.lane = 1; this.stuck = 0; this.ghost = 0; this.lx = 0; this.lz = 0;   // 모두 우측통행: 마주 오는 둘은 늘 서로 다른 쪽으로 비켜 간다
-    const look = this.look = lookFor(s.pane, s.kind);
+    const look = this.look = lookFor(s.pane, s.kind, s.species);
     const m = this.model = SkeletonUtils.clone(o.assets.worker.scene); m.scale.multiplyScalar(o.workerScale * look.height); this.rad = 0.9 * (SPECIES[look.species].r || 0.21) * o.workerScale * look.height;   // 충돌 반지름: 둥근 실루엣이라 조금은 겹쳐도 된다
     this.inks = []; m.traverse(n => { if (n.isMesh || n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = false; if (n.name === 'Ink' && !/^Head/.test(n.parent.parent && n.parent.parent.name)) this.inks.push(n); } });
     this.root.add(m);

@@ -180,6 +180,12 @@ def name_key(a: dict) -> str:
     return (a.get("agent_session") or {}).get("value") or a["pane_id"]
 
 
+def clean_species(text) -> str:
+    """A character id the page sent (the page checks it is a real one); anything odd means random."""
+    t = str(text or "")
+    return t if re.fullmatch(r"[a-z]{2,20}", t) else ""
+
+
 def clean_name(text) -> str:
     """One printable line of at most 40 characters; '' means "use the terminal title again"."""
     return manage.clean_label(text, 40) if str(text or "").strip() else ""
@@ -189,8 +195,9 @@ def snapshot(agents: list[dict], acks: dict, get_text: Callable[[str], str],
              is_busy: Callable[[str], bool] = lambda sid: False,
              get_prompts: Callable[[str], list[str]] = lambda sid: [],
              get_pets: Callable[[str], int] = lambda sid: 0,
-             get_shells: Callable[[str], int] = lambda sid: 0, names: dict | None = None) -> list[dict]:
-    out, names = [], names or {}
+             get_shells: Callable[[str], int] = lambda sid: 0, names: dict | None = None,
+             species: dict | None = None) -> list[dict]:
+    out, names, species = [], names or {}, species or {}
     for a in agents:
         sid = (a.get("agent_session") or {}).get("value") or ""
         seq = ack_seq(a)
@@ -205,6 +212,7 @@ def snapshot(agents: list[dict], acks: dict, get_text: Callable[[str], str],
             "state": kind, "seq": seq, "bubble": state.bubble_text(kind, text),
             "pets": get_pets(sid) if sid else 0,  # background agents still running: drawn as pets around the worker
             "shells": get_shells(sid) if sid else 0,  # background shell commands still running: drawn as cats
+            "species": species.get(a["pane_id"], ""),  # character picked when the page made the session; "" = hashed as before
             "field": field.guess(a.get("terminal_title_stripped") or "", a.get("cwd") or "", get_prompts(sid) if sid else []),
         })
     out.sort(key=lambda s: ORDER[s["state"]])
@@ -353,6 +361,12 @@ class App:
                 self.acks = json.load(f)
         except (OSError, ValueError):
             self.acks = {}
+        self.species_file = os.path.join(CONF, "species.json")
+        try:
+            with open(self.species_file) as f:
+                self.species = {str(k): clean_species(v) for k, v in json.load(f).items()}
+        except (OSError, ValueError, AttributeError):
+            self.species = {}
         self.names_file = os.path.join(CONF, "names.json")
         try:
             with open(self.names_file) as f:
@@ -637,10 +651,21 @@ class App:
         return snapshot(agents, self.acks, lambda sid: state.last_assistant_text(self.messages(sid, 4)), self.is_busy,
                         lambda sid: [m["text"][:400] for m in self.messages(sid, 30) if m["role"] == "user"][-8:],
                         lambda sid: live_subagents(transcript_path(sid)[:-6] + "/subagents", time.time()),
-                        self.shell_count, self.names)
+                        self.shell_count, self.names, self.species)
 
     def find(self, pane: str) -> dict | None:
         return next((a for a in self.agents() if a["pane_id"] == pane), None)
+
+    def set_species(self, pane: str, sp: str) -> None:
+        """Remember the character picked for a new pane (pane ids are not reused while herdr runs)."""
+        if not sp:
+            return
+        with self.lock:
+            self.species[pane] = sp
+            tmp = self.species_file + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(self.species, f)
+            os.replace(tmp, self.species_file)
 
     def rename(self, pane: str, name) -> tuple[bool, str]:
         """Give a session the owner's own name ('' takes it away again). Returns (ok, the name now shown)."""
@@ -889,6 +914,8 @@ class Handler(BaseHTTPRequestHandler):
                 act = data.get("action")
                 if act == "new":
                     ok, detail, pane = self.app.open_session(str(data.get("kind") or ""), str(data.get("cwd") or ""), str(data.get("name") or ""))
+                    if ok:
+                        self.app.set_species(pane, clean_species(data.get("species")))
                     return self._json(200 if ok else 400, {"ok": ok, "detail": detail, "pane": pane})
                 if act == "resume":
                     h = next((x for x in self.app.history() if x["sid"] == data.get("sid")), None)
