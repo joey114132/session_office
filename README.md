@@ -1,16 +1,35 @@
-# session_office
+<p align="center">
+  <img src="docs/banner.png" alt="session_office: every AI coding session becomes a little character in an office you can check from your phone" width="100%">
+</p>
 
-A phone page for the Claude Code sessions running on your computer. Each session is a character sitting at a desk in a small 3D office. When a session finishes a turn, its character raises a hand with a "!". When it is waiting for your answer, it shows a "?" with the question. Tap a character to open a chat with that session and reply from your phone.
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-f2a65a?style=flat-square&labelColor=1b1520">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-stdlib%20only-f2a65a?style=flat-square&labelColor=1b1520">
+  <img alt="three.js" src="https://img.shields.io/badge/3D-three.js-f2a65a?style=flat-square&labelColor=1b1520">
+  <img alt="Tailscale only" src="https://img.shields.io/badge/network-Tailscale%20only-f2a65a?style=flat-square&labelColor=1b1520">
+</p>
 
-Session state comes from [herdr](https://github.com/herdrdev/herdr), and the page is served only on your [Tailscale](https://tailscale.com) address. The interface text is in Korean.
+<p align="center"><b>Run a dozen Claude Code sessions at once and see, from your phone, which one is done and which one is waiting for you.</b></p>
 
-![The office: sessions as characters at their desks, the camera flying in to two of them](docs/office.gif)
+<p align="center">
+  <img src="docs/office.gif" alt="The office: sessions as characters at their desks, the camera flying in to two of them" width="88%">
+</p>
 
-| The office on a desktop | Chatting with a session | Answering a question on a phone |
-|---|---|---|
-| ![Office overview with "?" and "!" bubbles over the desks](docs/office_desktop.png) | ![Chat panel beside the office, with suggested replies](docs/chat_desktop.png) | ![A multiple-choice question answered with buttons](docs/question_phone.png) |
+## Why
 
-All screenshots use made-up sessions; no real project is shown.
+When many agent sessions run in parallel, finding the one that finished or got stuck on a question means opening every terminal tab. session_office puts them all in one room. A session that finished raises its hand, a session that needs you holds up a question, and you answer it with a tap, wherever you are.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/office_desktop.png" alt="Office overview with ? and ! bubbles over the desks"><br><b>See everything at once</b><br>Each desk is a session. Bubbles show which ones are done or waiting.</td>
+    <td width="33%" valign="top"><img src="docs/chat_desktop.png" alt="Chat panel beside the office with suggested replies"><br><b>Chat with any session</b><br>Read the conversation and reply. What you send is typed into that terminal.</td>
+    <td width="33%" valign="top"><img src="docs/question_phone.png" alt="A multiple-choice question answered with buttons"><br><b>Answer with a tap</b><br>Multiple-choice questions become buttons on your phone.</td>
+  </tr>
+</table>
+
+<sub>All screenshots use made-up sessions; no real project is shown. The interface text is in Korean.</sub>
+
+<p align="center"><img src="docs/chars.png" alt="The four characters: Pocketbot, Kinoko, Mongle and Komi" width="100%"></p>
 
 ## What the characters tell you
 
@@ -22,18 +41,9 @@ All screenshots use made-up sessions; no real project is shown.
 | Grey dot, wandering or asleep | The session is idle. |
 | Dog or cat next to the desk | A subagent (dog) or a background shell command (cat) is still running. |
 
-## How it fits together
+<p align="center"><img src="docs/arch.png" alt="Your phone, over Tailscale, to the session_office server, to herdr, to your Claude Code and Codex sessions" width="100%"></p>
 
-```mermaid
-flowchart LR
-    phone["Phone or laptop browser"] -- "Tailscale (private network)" --> server["session_office server<br/>python3 -m office.server :8780"]
-    server -- "herdr agent list / pane read" --> herdr["herdr server"]
-    server -- "herdr agent prompt" --> herdr
-    herdr --> panes["Claude Code and Codex sessions<br/>in herdr panes"]
-    server -. "reads" .-> files["~/.claude session files<br/>and transcripts"]
-```
-
-The server polls herdr for each pane's state and reads Claude Code's own transcript to show the conversation. A message you send from the page is typed into that pane through herdr, exactly as if you had typed it at the keyboard. Nothing is sent to any outside service.
+The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's state and reads Claude Code's own transcript to show the conversation. A message you send from the page is typed into that pane through herdr, exactly as if you had typed it at the keyboard. The page is served only on your [Tailscale](https://tailscale.com) address. The one thing that goes out is the optional suggested replies and summaries, which call `claude -p` on your own Claude login, the same account your sessions already use.
 
 ## Requirements
 
