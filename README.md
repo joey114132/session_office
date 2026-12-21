@@ -201,7 +201,7 @@ for f in static/app/*.js; do node --input-type=module --check < "$f"; done
 | `office/server.py` | Standard-library HTTP server |
 | `static/` | The whole UI, no build step; 3D uses three.js from `static/vendor/` |
 
-The four characters (Pocketbot, Kinoko, Mongle and Komi) are original designs, prebuilt into `static/models/worker.glb`.
+The four characters (Pocketbot, Kinoko, Mongle and Komi) are original designs, prebuilt into `static/models/worker.glb`. Body, arms and legs are rigged as separate pieces, so a moving limb never drags the body. The toon outline is pushed slightly away from the camera near the joints (`static/app/toon.js`), which removes seam lines where the arms, legs and head meet the body while the limb edges stay crisp.
 
 ## Licenses
 

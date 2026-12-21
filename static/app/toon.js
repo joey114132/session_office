@@ -33,6 +33,21 @@ export const inkPW = { value: 0.01 };
 const inkProp = ink.clone(); inkProp.onBeforeCompile = sh => { ink.onBeforeCompile(sh); sh.uniforms.uInk = inkPW; }; inkProp.customProgramCacheKey = () => 'ink2p';
 const bare = (g, keys) => { const o = new THREE.BufferGeometry(); for (const k of keys) if (g.attributes[k]) o.setAttribute(k, g.attributes[k]); if (g.index) o.setIndex(g.index); return o; };
 const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+// 캐릭터 외곽선은 시선 방향으로 몇 선 굵기만큼 밀어 그린다: 몸통 표면 바로 앞에 붙은 선(팔다리 뿌리 고리, 다리 윗선)은 몸통에 가려지고
+// 배경이나 멀리 있는 몸 앞의 실루엣은 남는다(사용자 2026-12-21 "no seam ... on the body parts")
+const inkChar = ink.clone(); inkChar.onBeforeCompile = sh => { ink.onBeforeCompile(sh); sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * (mvPosition - vec4(0.0, 0.0, uInk * INK_PUSH * inkP * length(modelViewMatrix[0].xyz), 0.0));').replace('uniform float uInk;', 'uniform float uInk;\nattribute float inkP;\n#define INK_PUSH 4.0'); }; inkChar.customProgramCacheKey = () => 'ink2c';
+// 몸통(Spine, Hips)은 늘 민다. 머리와 팔다리는 몸통에 가까운 꼭짓점만 민다: 목선과 팔다리 뿌리 고리는 사라지고
+// 팔다리 선, 뿔, 귀, 갓 가장자리 선은 선명하게 남는다(사용자 2026-12-21 "팔 다리 edge line들은 선명하게", Codex: 뿔과 귀 선이 같이 사라졌다)
+function pushMask(g, skel) {
+  const p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = p.count, k = new Float32Array(n), torso = new Uint8Array(n), head = new Uint8Array(n), pts = [];
+  for (let i = 0; i < n; i++) { let b = 0; for (let j = 1; j < 4; j++) if (sw.getComponent(i, j) > sw.getComponent(i, b)) b = j;
+    const nm = skel.bones[si.getComponent(i, b)].name; head[i] = /Head/.test(nm) ? 1 : 0; torso[i] = head[i] || /Arm|Hand|Leg|Foot/.test(nm) ? 0 : 1; if (torso[i]) { k[i] = 1; pts.push(p.getX(i), p.getY(i), p.getZ(i)); } }
+  const s = Math.cbrt(new THREE.Box3().setFromBufferAttribute(p).getSize(new THREE.Vector3()).toArray().reduce((a, c) => a * c)), T = 0.05 * s;   // 팔다리는 0.7 T: 넓히면 몸 앞 팔 선까지 흐려지고 좁히면 다리 윗선이 돌아왔다
+  for (let i = 0; i < n; i++) { if (torso[i]) continue; const t = head[i] ? T : 0.7 * T, x = p.getX(i), y = p.getY(i), z = p.getZ(i); let d = Infinity;
+    for (let j = 0; j < pts.length; j += 3) { const dx = pts[j] - x, dy = pts[j + 1] - y, dz = pts[j + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q < d) d = q; }
+    k[i] = 1 - THREE.MathUtils.smoothstep(Math.sqrt(d), t, 2 * t); }
+  g.setAttribute('inkP', new THREE.BufferAttribute(k, 1)); return g;
+}
 export function inkWorker(root) {
   const skinned = [], rigid = [], chars = [];
   root.traverse(n => { if (n.isSkinnedMesh) { if (/^Char_/.test(n.name)) chars.push(n); else if (!/^Face_/.test(n.name)) skinned.push(n); } else if (n.isMesh && tris(n.geometry) >= 300 && !/^(Face_|Blush|Freckles|Glasses|Beard|Mustache)/.test(n.name) && !/^(Face_|Glasses)/.test(n.parent.name)) rigid.push(n); });
@@ -40,7 +55,7 @@ export function inkWorker(root) {
   if (body.length) { const g = mergeGeometries(body.map(n => bare(n.geometry, ['position', 'normal', 'skinIndex', 'skinWeight'])), false);
     if (g) { const m = new THREE.SkinnedMesh(g, ink); m.name = 'Ink_Body'; m.userData.ink = true; m.bind(body[0].skeleton, body[0].bindMatrix); body[0].parent.add(m); } }
   // 피규어 캐릭터는 한 번에 하나만 보이므로 외곽선도 저마다 자식으로 달아 같이 켜고 끈다
-  for (const n of chars) { const m = new THREE.SkinnedMesh(bare(n.geometry, ['position', 'normal', 'skinIndex', 'skinWeight']), ink); m.name = 'Ink_Char'; m.userData.ink = true; m.bind(n.skeleton, n.bindMatrix); n.add(m); }
+  for (const n of chars) { const m = new THREE.SkinnedMesh(pushMask(bare(n.geometry, ['position', 'normal', 'skinIndex', 'skinWeight']), n.skeleton), inkChar); m.name = 'Ink_Char'; m.userData.ink = true; m.bind(n.skeleton, n.bindMatrix); n.add(m); }
   for (const n of rigid) { const m = new THREE.Mesh(n.geometry, ink); m.name = 'Ink'; m.userData.ink = true; n.add(m); }
   return root;
 }

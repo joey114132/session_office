@@ -134,7 +134,7 @@ function calmClip(c, rest) { if (calmed.has(c)) return; calmed.add(c); limitArms
     m.set(x, y, z, w).normalize();
     for (let i = 0; i < n; i++) { a.fromArray(v, i * 4); a.copy(m.clone().slerp(a, CALM_KEEP)); a.toArray(v, i * 4); } } }
 
-// 결투 무기(사용자 2026-12-10 "가지고 있는 그 무기로"): 손에 든 Toy_Stick 은 통짜 몸에 가려 안 보여서, 같은 geometry 와 재질을 복사해
+// 결투 무기(사용자 2026-12-10 "가지고 있는 그 무기로"): 손에 든 무기는 통짜 몸에 가려 안 보여서, 같은 geometry 와 재질을 복사해
 // 결투 동안만 몸 앞에 든다. 가장 긴 축을 앞(+Z)으로 돌리고, 두 끝 중 굵은 쪽을 앞(찌르는 끝)으로 둔다. 길이 LEN, 가운데가 손 자리다
 function makeSpear(w, LEN = SPEAR_LEN) {
   if (w && !w.isMesh) w = w.children.filter(c => c.isMesh).sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];   // Toy_Sword 는 재질 둘이라 Group 이다: 큰 부분(나무)만 결투 창으로 쓴다
