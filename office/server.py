@@ -21,7 +21,7 @@ CONF = os.path.expanduser("~/.config/session_office")
 PORT = 8780
 ORDER = {"question": 0, "done": 1, "working": 2, "idle": 3}
 MAX_PROMPT = 40_000  # characters; x3 bytes of UTF-8 Korean must stay under one argv string (128 KiB)
-MAX_UPLOAD = 40_000_000  # one attachment from the chat composer
+DISK_KEEP = 20 * 1024**3  # no size limit on attachments (user 2026-12-21 "unlimit the limit"), but never fill the disk: keep 20 GB free
 UPLOADS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
 
 
@@ -830,10 +830,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/upload":  # the body is the file itself; its name on disk is made here, never taken from the sender
                 name = manage.upload_name(self.headers.get("Content-Type"), time.strftime("%Y%m%d-%H%M%S"), os.urandom(3).hex(),
                                            unquote(self.headers.get("X-Name") or ""))
-                if not name:
-                    return self._json(415, {"ok": False, "detail": "사진, 영상, 소리, PDF, 문서 파일만 넣을 수 있습니다"})
-                if n <= 0 or n > MAX_UPLOAD:
-                    return self._json(413, {"ok": False, "detail": f"파일이 너무 큽니다 (최대 {MAX_UPLOAD // 1_000_000} MB)"})
+                if n <= 0:
+                    return self._json(400, {"ok": False, "detail": "빈 파일입니다"})
+                if shutil.disk_usage(os.path.dirname(UPLOADS)).free - n < DISK_KEEP:
+                    return self._json(507, {"ok": False, "detail": "디스크 여유가 모자랍니다 (20 GB는 남겨 둡니다)"})
                 os.makedirs(UPLOADS, exist_ok=True)
                 path, left = os.path.join(UPLOADS, name), n
                 with open(path + ".part", "wb") as f:
@@ -854,6 +854,30 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(data, dict):
                 return self._json(400, {"error": "object expected"})
+            if u.path == "/api/upload-local":  # a file copied in the file manager pastes as a file:// path, not as file data
+                import mimetypes
+                out, bad = [], ""
+                for ref in (data.get("paths") or [])[:10]:
+                    src = manage.local_upload_source(ref, os.path.expanduser("~"))
+                    ctype = (mimetypes.guess_type(src)[0] or "") if src else ""
+                    name = src and manage.upload_name(ctype, time.strftime("%Y%m%d-%H%M%S"), os.urandom(3).hex(), src)
+                    if not src:
+                        bad = "다운로드, 사진, 바탕화면 폴더의 파일만 붙여 넣을 수 있습니다"
+                    else:
+                        os.makedirs(UPLOADS, exist_ok=True)
+                        dst = os.path.join(UPLOADS, name)
+                        try:
+                            os.link(src, dst)  # same disk: a hard link takes no extra space and is instant even for huge files
+                        except OSError:
+                            if shutil.disk_usage(UPLOADS).free - os.path.getsize(src) < DISK_KEEP:
+                                bad = "디스크 여유가 모자랍니다 (20 GB는 남겨 둡니다)"
+                                continue
+                            shutil.copyfile(src, dst)
+                        out.append({"path": os.path.join(UPLOADS, name), "type": ctype, "name": os.path.basename(src)})
+                        log.info("upload-local %s -> %s", src, name)
+                if bad:
+                    log.info("upload-local refused: %s", bad)
+                return self._json(200 if out else 400, {"ok": bool(out), "files": out, "detail": bad})
             if u.path == "/api/account":
                 ok, msg, resumed = self.app.switch_account(str(data.get("email") or ""))
                 log.info("account switch: %s, resumed %d", msg if ok else "refused: " + msg, resumed)

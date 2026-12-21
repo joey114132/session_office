@@ -176,6 +176,7 @@ body.flat #stage,body.flat #ctl,body.flat #strip{display:none}
 
 /* 시트 */
 #shade{position:fixed;inset:0;background:#0009;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
+#sheet.dropping{outline:2px dashed var(--lamp);outline-offset:-6px}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;height:min(88dvh,820px);max-width:720px;margin:0 auto;
   background:var(--panel);border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0;
   display:flex;flex-direction:column;transform:translateY(102%);visibility:hidden;transition:transform .26s var(--ease),visibility 0s .26s}
@@ -280,7 +281,7 @@ body.open #sheet{transform:none;visibility:visible;transition:transform .26s var
 #msgs .m.tool{border-left:3px solid var(--tk,#6b6290)}
 #msgs .m.tool[data-kind=edit]{--tk:#f0a64a}#msgs .m.tool[data-kind=write]{--tk:#5fc98a}#msgs .m.tool[data-kind=bash]{--tk:#6fa8ff}#msgs .m.tool[data-kind=read]{--tk:#5d5873;opacity:.75}
 #msgs .m.tool.foldable{cursor:pointer}#msgs .m.tool.foldable>.body>:first-child::after{content:" ▾";opacity:.6}#msgs .m.tool.fold>.body>:first-child::after{content:" ▸"}
-#msgs .m.tool.fold pre,#msgs .m.tool.fold .more{display:none}
+#msgs .m.tool.fold pre,#msgs .m.tool.fold .codew,#msgs .m.tool.fold .more{display:none}
 #msgs .m.tool+.m.tool{margin-top:-6px}
 #msgs .m.tool .dadd{color:#7fe0a0;background:#7fe0a014;}#msgs .m.tool .ddel{color:#ff9a9a;background:#ff9a9a14}
 #msgs .m.tool pre[data-lang=diff] code span{display:block;min-width:max-content}
@@ -320,6 +321,10 @@ body.open #sheet{transform:none;visibility:visible;transition:transform .26s var
 .body code{font:.84375rem/1.5 var(--mono);word-break:normal;background:#ffffff17;padding:1px 7px;border-radius:7px;overflow-wrap:anywhere}
 .body pre{margin:.6em 0;padding:10px 12px;background:#0e0c14;border-radius:10px;overflow-x:auto;max-width:100%;word-break:normal}
 .body pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
+.codew{position:relative}
+.codew>pre{padding-right:64px}
+.cpy{position:absolute;top:6px;right:6px;font:600 .75rem/1 inherit;color:#eee;background:#2c2838;box-shadow:-8px 0 8px #0e0c14;border:0;border-radius:8px;padding:7px 10px;min-height:30px;cursor:pointer}
+.cpy:active{background:#3d384c}
 .tblw{position:relative;margin:.6em 0}
 .rcs{display:none}
 .rc{margin:8px 0;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#0e0c14}
@@ -443,8 +448,9 @@ textarea.flash{animation:flash .7s}
 /* 대화가 열려 있으면 안내 문구는 위에 띄운다: 아래에 두면 입력창과 넣은 파일을 가린다 */
 body.open #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 #atts{display:flex;gap:8px;padding:6px 12px 0;overflow-x:auto;flex:none}
-.att{position:relative;flex:none;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:0.75rem;color:var(--dim)}
+.att{position:relative;flex:none;width:88px;height:60px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:0.75rem;color:var(--dim)}
 .att img{width:100%;height:100%;object-fit:cover}
+.attn{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:#000b;color:#fff;font-size:0.625rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .att button{position:absolute;right:0;top:0;width:28px;height:28px;border-radius:0 0 0 12px;background:#000b;color:#fff;font-size:0.75rem}
 #attach:disabled{opacity:.5}
 #send{flex:none;width:46px;height:46px;border-radius:50%;background:var(--me);color:#1b1a22;font-size:1.1875rem}

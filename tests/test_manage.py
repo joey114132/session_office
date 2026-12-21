@@ -106,9 +106,12 @@ class UploadName(unittest.TestCase):
         self.assertEqual(manage.upload_name("video/mp4; codecs=avc1", "s", "r"), "s-r.mp4")
         self.assertEqual(manage.upload_name("AUDIO/MPEG", "s", "r"), "s-r.mp3")
 
-    def test_everything_else_is_refused(self):
-        for t in ("text/html", "application/x-sh", "image/svg+xml", "", None, "image/../../x"):
-            self.assertEqual(manage.upload_name(t, "s", "r"), "")
+    def test_any_kind_is_taken_and_keeps_only_a_safe_extension(self):
+        # user 2026-12-21 "문서 파일 말고 아예 파일 그자체 가능하게": every file is taken; nothing in uploads/ is served as a web page
+        self.assertEqual(manage.upload_name("application/octet-stream", "s", "r", "part.STL"), "s-r.stl")
+        self.assertEqual(manage.upload_name("application/zip", "s", "r", "a.tar.gz"), "s-r.gz")
+        self.assertEqual(manage.upload_name("", "s", "r", "noext"), "s-r.bin")
+        self.assertEqual(manage.upload_name(None, "s", "r"), "s-r.bin")
 
     def test_documents_are_taken_by_the_extension_of_their_name(self):
         # phones often send documents as application/octet-stream, so the extension decides; the rest of the name is dropped
@@ -117,10 +120,10 @@ class UploadName(unittest.TestCase):
         self.assertEqual(manage.upload_name("", "s", "r", "notes.md"), "s-r.md")
         self.assertEqual(manage.upload_name("text/plain", "s", "r", "a.csv"), "s-r.csv")
 
-    def test_a_name_cannot_smuggle_another_kind_of_file(self):
-        for t, n in (("application/octet-stream", "run.sh"), ("application/octet-stream", "a.pdf.exe"), ("text/html", "x.html"),
-                     ("application/octet-stream", "noext"), ("application/octet-stream", ".pdf/../../x"), ("image/svg+xml", "a.svg")):
-            self.assertEqual(manage.upload_name(t, "s", "r", n), "", (t, n))
+    def test_a_name_cannot_reach_the_disk_path(self):
+        for n in (".pdf/../../x", "../../etc/passwd", "a.p/df", "x.\\..\\y", "a.ex e", "a." + "x" * 40):
+            got = manage.upload_name("application/octet-stream", "s", "r", n)
+            self.assertRegex(got, r"^s-r\.[a-z0-9]{1,12}$", n)
 
     def test_a_declared_media_type_wins_over_the_name(self):
         self.assertEqual(manage.upload_name("image/jpeg", "s", "r", "IMG_0001.HEIC"), "s-r.jpg")

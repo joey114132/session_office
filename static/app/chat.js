@@ -353,6 +353,7 @@ export function createChat({ api, refreshState, toast, viewer, paintAvatars }) {
     const box = $('atts'), a = (c && c.atts) || []; box.hidden = !a.length;
     box.replaceChildren(...a.map((x, i) => { const d = el('div', 'att'), rm = el('button', '', '✕'); rm.type = 'button'; rm.setAttribute('aria-label', '넣은 파일 빼기');
       if (x.type.startsWith('image/')) { const im = el('img'); im.alt = ''; im.src = '/api/file?path=' + encodeURIComponent(x.path); d.append(im); } else d.append(el('span', '', x.type.startsWith('video/') ? '영상' : x.type.startsWith('audio/') ? '소리' : (x.path.split('.').pop() || '파일').toUpperCase()));
+      if (x.name) { d.append(el('small', 'attn', x.name)); d.title = x.name; }   // 올린 파일의 원래 이름 (user 2026-12-21 "파일 이름도 보이게")
       rm.onclick = () => { c.atts.splice(i, 1); paintAtts(c); }; d.append(rm); return d; }));
   }
   function submit() {
@@ -366,9 +367,27 @@ export function createChat({ api, refreshState, toast, viewer, paintAvatars }) {
       toast('올리는 중… ' + (done + 1) + '/' + files.length);
       let r; try { r = await (await fetch('/api/upload', { method: 'POST', headers: { 'X-Office': '1', 'Content-Type': f.type || 'application/octet-stream', 'X-Name': encodeURIComponent(f.name || '') }, body: f })).json(); } catch (e) { r = { ok: false, detail: e.message || String(e) }; }
       if (!r || !r.ok) { bad = (r && (r.detail || r.error)) || '알 수 없음'; continue; }
-      done++; (c.atts || (c.atts = [])).push({ path: r.path, type: f.type || '' }); if (p === pane) paintAtts(c);
+      done++; (c.atts || (c.atts = [])).push({ path: r.path, type: f.type || '', name: f.name || '' }); if (p === pane) paintAtts(c);
     }
     b.disabled = false; toast((done ? done + '개를 넣었습니다' : '') + (bad ? (done ? '. ' : '') + (files.length - done) + '개는 넣지 못했습니다: ' + bad : ''));
+  }
+  // 채팅 창 위로 파일을 끌어다 놓아도 붙는다 (user 2026-12-21 "드래그 앤 드랍도 가능하게"). 파일 관리자가 데이터 대신 경로만 주면 경로로 올린다
+  const sheet = $('sheet'), hasFiles = e => [...((e.dataTransfer && e.dataTransfer.types) || [])].some(t => t === 'Files' || t === 'text/uri-list');
+  sheet.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; sheet.classList.add('dropping'); });
+  sheet.addEventListener('dragleave', e => { if (!sheet.contains(e.relatedTarget)) sheet.classList.remove('dropping'); });
+  sheet.addEventListener('drop', e => {
+    sheet.classList.remove('dropping'); if (!hasFiles(e)) return; e.preventDefault();
+    const fs = [...(e.dataTransfer.files || [])]; if (fs.length) return attach(fs);
+    const refs = (e.dataTransfer.getData('text/uri-list') || '').split(/\r?\n/).map(s => s.trim()).filter(s => s.startsWith('file:///'));
+    if (refs.length) attachLocal(refs);
+  });
+  async function attachLocal(paths) {
+    const p = pane, c = cur(), b = $('attach'); if (!p || !c || b.disabled) return; b.disabled = true; toast('올리는 중…');
+    let r; try { r = await (await fetch('/api/upload-local', { method: 'POST', headers: { 'X-Office': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) })).json(); } catch (e) { r = { ok: false, detail: e.message || String(e) }; }
+    const got = (r && r.files) || [];
+    for (const f of got) (c.atts || (c.atts = [])).push({ path: f.path, type: f.type || '', name: f.name || '' });
+    if (got.length && p === pane) paintAtts(c);
+    b.disabled = false; toast((got.length ? got.length + '개를 넣었습니다' : '') + (r && r.detail ? (got.length ? '. 일부는 넣지 못했습니다: ' : '넣지 못했습니다: ') + r.detail : ''));
   }
   // 클립을 누르면 종류를 먼저 고른다: 폰의 파일 고르기 창이 그 종류만 보여 줘서 찾기 쉽다
   const menu = $('attmenu'), showMenu = on => { menu.hidden = !on; $('attach').setAttribute('aria-expanded', String(on)); };
@@ -377,7 +396,13 @@ export function createChat({ api, refreshState, toast, viewer, paintAvatars }) {
   menu.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); showMenu(false); $('attach').focus(); } };
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !$('attach').contains(e.target)) showMenu(false); });
   $('attach-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; attach(fs); };
-  T.addEventListener('paste', e => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])]; if (fs.length) { e.preventDefault(); attach(fs); } });
+  T.addEventListener('paste', e => {
+    const cd = e.clipboardData, fs = [...((cd && cd.files) || [])];
+    if (fs.length) { e.preventDefault(); attach(fs); return; }
+    // 파일 관리자에서 복사한 파일은 데이터가 아니라 file:// 경로로 붙는다. 서버(같은 컴퓨터)가 그 파일을 대신 올린다
+    const refs = ((cd && (cd.getData('text/uri-list') || cd.getData('text/plain'))) || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+    if (refs.length && refs.every(s => s.startsWith('file:///'))) { e.preventDefault(); attachLocal(refs); }
+  });
   T.addEventListener('input', () => { const c = cur(); if (c) { c.draft = T.value; keepDraft(c); if (!T.value.trim()) c.dfp = ''; else if (c.dialog && !c.dfp) c.dfp = c.dialog.fp;   // 질문 창에 쓰기 시작한 답은 그 질문에만 간다
     if (c.armed && T.value !== c.armed) { c.armed = ''; c.qkey = ''; paintQuick(c, c.status === 'working'); } } grow(); });
   T.addEventListener('keydown', e => {                       // 폰: Enter 는 줄바꿈. 데스크톱: Enter 보내기, Shift+Enter 줄바꿈. 한글 조합 중에는 절대 보내지 않는다

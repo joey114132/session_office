@@ -4,6 +4,37 @@ A phone page for the Claude Code sessions running on your computer. Each session
 
 Session state comes from [herdr](https://github.com/herdrdev/herdr), and the page is served only on your [Tailscale](https://tailscale.com) address. The interface text is in Korean.
 
+![The office: sessions as characters at their desks, the camera flying in to two of them](docs/office.gif)
+
+| The office on a desktop | Chatting with a session | Answering a question on a phone |
+|---|---|---|
+| ![Office overview with "?" and "!" bubbles over the desks](docs/office_desktop.png) | ![Chat panel beside the office, with suggested replies](docs/chat_desktop.png) | ![A multiple-choice question answered with buttons](docs/question_phone.png) |
+
+All screenshots use made-up sessions; no real project is shown.
+
+## What the characters tell you
+
+| On screen | Meaning |
+|---|---|
+| Pink **?** bubble, worker standing | The session asked you something and is waiting. Tap it to answer; choices become buttons. |
+| Yellow **!** bubble, hand raised | The session finished a turn you have not read yet, including its background work. |
+| Green dot, typing at the desk | The session is working. |
+| Grey dot, wandering or asleep | The session is idle. |
+| Dog or cat next to the desk | A subagent (dog) or a background shell command (cat) is still running. |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    phone["Phone or laptop browser"] -- "Tailscale (private network)" --> server["session_office server<br/>python3 -m office.server :8780"]
+    server -- "herdr agent list / pane read" --> herdr["herdr server"]
+    server -- "herdr agent prompt" --> herdr
+    herdr --> panes["Claude Code and Codex sessions<br/>in herdr panes"]
+    server -. "reads" .-> files["~/.claude session files<br/>and transcripts"]
+```
+
+The server polls herdr for each pane's state and reads Claude Code's own transcript to show the conversation. A message you send from the page is typed into that pane through herdr, exactly as if you had typed it at the keyboard. Nothing is sent to any outside service.
+
 ## Requirements
 
 - A Linux machine (developed on Ubuntu 24.04)
@@ -78,7 +109,7 @@ loginctl enable-linger "$USER"   # keep it running after you log out
 
 Tap a character or a card at the bottom to open that session's chat. A message you send arrives in its pane as if you had typed it there. When a session shows a multiple-choice question, the options appear as buttons in the chat.
 
-To close a session, press and hold its character for half a second and drag it onto the trash pill at the bottom. The menu above the chat creates a new session or resumes an old one; the folder must be inside your home folder. The paperclip attaches photos, videos or PDFs: they are saved in `uploads/` and their paths are put in front of your prompt so the session can read them.
+To close a session, press and hold its character for half a second and drag it onto the trash pill at the bottom. The menu above the chat creates a new session or resumes an old one; the folder must be inside your home folder. The paperclip, a paste or a drag-and-drop onto the chat attaches any kind of file: it is saved in `uploads/` and its path is put in front of your prompt so the session can read it.
 
 ### Several Claude accounts (optional)
 

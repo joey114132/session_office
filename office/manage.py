@@ -22,18 +22,35 @@ UPLOAD_EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", 
               "audio/mpeg": ".mp3", "audio/wav": ".wav", "audio/mp4": ".m4a", "audio/ogg": ".ogg"}
 
 
-# documents a session can read by path; phones often declare them as application/octet-stream, so the name's extension decides
-UPLOAD_DOCS = {".pdf", ".txt", ".md", ".csv", ".json", ".log", ".docx", ".xlsx", ".pptx", ".hwp", ".hwpx"}
 
 
 def upload_name(content_type, stamp: str, rand: str, filename: str = "") -> str:
     """File name for an attachment, or '' for a kind we do not take. Only the extension of `filename` is ever used."""
     ctype = str(content_type or "").split(";")[0].strip().lower()
     ext = UPLOAD_EXT.get(ctype) or (".pdf" if ctype == "application/pdf" else "")
-    if not ext:
+    if not ext:  # any other file is taken too (user 2026-12-21); only a short alphanumeric extension of the name survives
         tail = os.path.splitext(str(filename or "").replace("\\", "/").rsplit("/", 1)[-1])[1].lower()
-        ext = tail if tail in UPLOAD_DOCS else ""
-    return f"{stamp}-{rand}{ext}" if ext else ""
+        ext = tail if re.fullmatch(r"\.[a-z0-9]{1,12}", tail) else ".bin"
+    return f"{stamp}-{rand}{ext}"
+
+
+# folders a file copied in the file manager may be pasted from (user 2026-12-21: "다운로드 폴더에서 세션 채팅들로 복붙")
+LOCAL_DIRS = ("Downloads", "다운로드", "Pictures", "사진", "Desktop", "바탕화면")
+
+
+def local_upload_source(ref: str, home: str) -> str:
+    """Real path of a pasted file:// URI or absolute path when it is a regular file inside LOCAL_DIRS, else ''."""
+    from urllib.parse import unquote, urlparse
+    ref = str(ref or "").strip()
+    if ref.startswith("file://"):
+        ref = unquote(urlparse(ref).path)
+    if not ref.startswith("/"):
+        return ""
+    real = os.path.realpath(ref)  # symlinks and ".." resolved before the folder check
+    roots = [os.path.realpath(os.path.join(home, d)) for d in LOCAL_DIRS]
+    if not any(real.startswith(r + os.sep) for r in roots) or not os.path.isfile(real):
+        return ""
+    return real
 
 
 def valid_sid(sid) -> bool:

@@ -82,6 +82,20 @@ const TSEP = /^[ \t]*\|?[ \t]*:?-{1,}:?[ \t]*(\|[ \t]*:?-{1,}:?[ \t]*)*\|?[ \t]*
 const cells = l => { let s = l.trim(); if (s.startsWith('|')) s = s.slice(1); if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1); return s.split(/(?<!\\)\|/).map(x => x.trim().replace(/\\\|/g, '|')); };
 
 // 코드 펜스 안의 미디어 경로는 눌러서 열 수 있게 하되 타일은 만들지 않는다. 나머지는 글자 그대로
+// 코드 블록 복사(사용자 2026-12-21 "복사 ui"): 페이지가 http 라 navigator.clipboard 가 없을 수 있어 textarea + execCommand 로 대신한다
+export function copyText(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  const a = el('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  a.remove(); return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+}
+function codeBox(pre, src) {
+  const w = el('div', 'codew'), b = el('button', 'cpy'); w.dataset.copy = src;
+  b.type = 'button'; b.textContent = '복사'; b.setAttribute('aria-label', '코드 복사');
+  b.addEventListener('click', (e) => { e.stopPropagation(); copyText(w.dataset.copy).then(() => { b.textContent = '복사됨'; }, () => { b.textContent = '실패'; }).finally(() => setTimeout(() => { b.textContent = '복사'; }, 1400)); });
+  w.append(pre, b); return w;
+}
 function codeWithPaths(src, code) {
   AUTO_G.lastIndex = 0; let last = 0, m;
   while ((m = AUTO_G.exec(src))) { if (!m[2]) continue; if (m.index > last) code.append(text(src.slice(last, m.index))); const b = mpath(m[2], false); b.textContent = m[2]; b.classList.add('mono'); code.append(b); last = AUTO_G.lastIndex; }
@@ -98,7 +112,7 @@ function blocks(lines, parent, depth = 0) {
     if ((m = FENCE.exec(line))) { // 코드 펜스: 여는 줄과 같은 글자, 같거나 더 긴 줄만 닫는다(안에 ``` 가 있어도 된다)
       const ch = m[1][0], len = m[1].length, body = []; i++;
       while (i < lines.length) { const c = /^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$/.exec(lines[i]); if (c && c[1][0] === ch && c[1].length >= len) break; body.push(lines[i]); i++; }
-      i++; const pre = el('pre'), code = el('code'); codeWithPaths(body.join('\n'), code); if (m[2]) pre.dataset.lang = m[2]; pre.append(code); parent.append(pre); continue;
+      i++; const pre = el('pre'), code = el('code'); codeWithPaths(body.join('\n'), code); if (m[2]) pre.dataset.lang = m[2]; pre.append(code); parent.append(codeBox(pre, body.join('\n'))); continue;
     }
     if ((m = /^[ \t]{0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/.exec(line))) { const h = el('h' + m[1].length); inline(m[2], h, depth + 1); parent.append(h); i++; continue; }
     if (HR.test(line)) { parent.append(el('hr')); i++; continue; }
@@ -174,6 +188,7 @@ export function selfTest() {
     noJavascriptLink: !links.some(h => /^javascript:/i.test(h)) && box.textContent.includes('[위험](javascript:alert(1))'),
     httpLinkKept: links.includes('https://example.com/a') && [...q('a')].every(a => a.rel === 'noopener noreferrer' && a.target === '_blank'),
     noEventAttrs: ![...box.querySelectorAll('*')].some(e => [...e.attributes].some(a => /^on/i.test(a.name))),
+    copyButton: q('pre').length === q('.codew > button.cpy').length && q('.codew > pre').length === q('pre').length && q('.codew')[0]?.dataset.copy === q('pre code')[0]?.textContent,
   };
   const media = [], b2 = el('div'); b2.append(render('보세요 https://example.com/a/b?c=1입니다. 또 (https://example.com/x). 끝 https://en.wikipedia.org/wiki/A_(b), 사진 /home/you/a b.png `/home/you/my pic.png` ![x](/home/you/c.jpg) file:///home/you/d%20e.mp4\n\n```\n/home/you/in fence.png 와 /home/you/f.png\n```', media));
   const h2 = [...b2.querySelectorAll('a')].map(a => a.getAttribute('href'));

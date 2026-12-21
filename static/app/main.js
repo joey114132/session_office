@@ -82,6 +82,12 @@ $("cm-kill").onclick = () => {
 };
 $("cardmenu").onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); cmClose(); } };
 document.addEventListener("pointerdown", e => { if (!$("cardmenu").hidden && !$("cardmenu").contains(e.target)) cmClose(); });
+// 창이 좁아 세션 띠가 가로로 놓이면 마우스 휠의 세로 굴림을 가로 넘김으로 바꾼다 (user 2026-12-21 "마우스로는 안됨")
+for (const id of ["strip", "queue"]) $(id).addEventListener("wheel", e => {
+  const s = e.currentTarget;
+  if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || s.scrollWidth <= s.clientWidth + 1 || getComputedStyle(s).overflowX === "hidden") return;
+  s.scrollLeft += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY; e.preventDefault();
+}, { passive: false });
 { const strip = $("strip"); let t = 0, sx = 0, sy = 0; const stop = () => { clearTimeout(t); t = 0; };
   strip.addEventListener("pointerdown", e => { const c = e.target.closest(".card"); stop(); if (!c || !c.dataset.pane || e.button) return; sx = e.clientX; sy = e.clientY;
     t = setTimeout(() => { t = 0; cmSkipClick = Date.now(); cmOpen(c.dataset.pane, c); }, 500); });
