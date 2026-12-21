@@ -15,6 +15,26 @@
   <img src="docs/office.gif" alt="The office: sessions as characters at their desks, the camera flying in to two of them" width="88%">
 </p>
 
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#1-install-and-use-herdr">Install</a> ·
+  <a href="#development">Development</a>
+</p>
+
+## Quick start
+
+Already have herdr, Tailscale and Claude Code? Three commands:
+
+```bash
+git clone https://github.com/joey114132/session_office.git ~/session_office
+cd ~/session_office && python3 -m office.server
+./link.sh   # open the printed address on your phone
+```
+
+New to herdr or Tailscale? Follow [the install steps](#1-install-and-use-herdr) below; it takes about ten minutes.
+
 ## Why
 
 When many agent sessions run in parallel, finding the one that finished or got stuck on a question means opening every terminal tab. session_office puts them all in one room. A session that finished raises its hand, a session that needs you holds up a question, and you answer it with a tap, wherever you are.
@@ -44,6 +64,48 @@ When many agent sessions run in parallel, finding the one that finished or got s
 <p align="center"><img src="docs/arch.png" alt="Your phone, over Tailscale, to the session_office server, to herdr, to your Claude Code and Codex sessions" width="100%"></p>
 
 The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's state and reads Claude Code's own transcript to show the conversation. A message you send from the page is typed into that pane through herdr, exactly as if you had typed it at the keyboard. The page is served only on your [Tailscale](https://tailscale.com) address. The one thing that goes out is the optional suggested replies and summaries, which call `claude -p` on your own Claude login, the same account your sessions already use.
+
+## Features
+
+**The office**
+- One character per session, with a status bubble: **?** waiting for you, **!** finished, typing while it works.
+- A dog next to the desk for each running subagent, a cat for each background shell command.
+- Tap the **?** or **!** counter at the top to jump to the next session in that state.
+- The header shows how much of your weekly and 5-hour Claude usage is left.
+
+**The chat**
+- The whole conversation, including each tool call: diffs, commands and file reads, folded to one line until you tap them.
+- Suggested replies under the last answer; tap one to put it in the text box.
+- Questions with choices become buttons, including multi-question and checkbox dialogs.
+- Switch the session's model and effort from the chat header.
+- Attach any file with the paperclip, a paste or drag-and-drop. Code blocks have a copy button.
+- Type `/` for a picker of built-in commands and your skills. The "링크" button lists every URL the session wrote.
+
+**Sessions**
+- Start a new Claude Code or Codex session in any folder under your home with the **+** button, or resume a past one.
+- Rename a session by tapping its name in the chat header.
+- Close one by holding its character and dropping it on the trash.
+
+**Hands-off helpers**
+- When a session hits its usage limit, the page can switch to another saved Claude account and tell the parked sessions to carry on.
+- Sessions that drop below 20% context left get `/compact` while they are idle.
+- New sessions started from the page answer Claude's folder-trust question for you.
+
+## Controls
+
+| Do this | Mouse and keyboard | Touch |
+|---|---|---|
+| Open a session's chat | Click a character, its desk or its card | Tap it |
+| Move around the office | Drag | Drag with one finger |
+| Zoom | Mouse wheel, or the + and − buttons | Pinch |
+| Fit the whole office | Double-click empty floor, or the "전체" button | Double-tap empty floor |
+| Next / previous session | `Ctrl` + `↓` / `↑` (also `→` / `←` when not typing) | Swipe the card strip |
+| Jump to the next waiting or finished session | Click the **?** or **!** counter | Tap it |
+| Send a message | `Enter` (`Shift`+`Enter` for a new line) | Send button (`Enter` adds a line) |
+| Pick a command | Type `/`, then `↑` `↓` and `Tab` or `Enter` | Type `/` and tap |
+| Rename or close from the card strip | Right-click a card | Hold a card for half a second |
+| Close a session | Hold a character for half a second, drag it to the trash | Same |
+| Close the chat, a menu or a picker | `Esc` | Tap outside it |
 
 ## Requirements
 
@@ -115,13 +177,7 @@ systemctl --user status session-office
 loginctl enable-linger "$USER"   # keep it running after you log out
 ```
 
-## 4. Using it
-
-Tap a character or a card at the bottom to open that session's chat. A message you send arrives in its pane as if you had typed it there. When a session shows a multiple-choice question, the options appear as buttons in the chat.
-
-To close a session, press and hold its character for half a second and drag it onto the trash pill at the bottom. The menu above the chat creates a new session or resumes an old one; the folder must be inside your home folder. The paperclip, a paste or a drag-and-drop onto the chat attaches any kind of file: it is saved in `uploads/` and its path is put in front of your prompt so the session can read it.
-
-### Several Claude accounts (optional)
+## Several Claude accounts (optional)
 
 If you use more than one Claude account, you can switch between them from the page. Login data is stored only in `~/.config/session_office/accounts/`, and the browser only ever receives email addresses.
 

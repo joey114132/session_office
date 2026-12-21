@@ -122,8 +122,8 @@ const ARM_UP = -2.6, ARM_DOWN = -1.2, ELBOW = -0.6;
 const CALM_KEEP = 0.45, calmed = new WeakSet();
 // 팔 드는 동작 줄이기(사용자 2026-12-10 "기지개를 피거나 그러는게 mesh가 찢어지는 느낌"): 팔다리와 몸통이 한 덩어리 메시라 위팔이 rest 에서
 // 112~148°(Sit_Stretch, Cheer, Wave, Ask), 아래팔이 118~130°(Yawn, Sit_Slump) 돌면 어깨 둘레 면이 늘어져 띠가 생긴다. 모든 클립에서 팔 회전을
-// rest 기준 ARM_MAX 로 자른다(방향은 그대로). 타자(위팔 39°, 아래팔 64°)는 안 바뀐다
-const ARM_MAX = { UpperArm: 0.8, LowerArm: 1.3 };
+// rest 기준 ARM_MAX 로 자른다(방향은 그대로). 타자 동작도 이 한도 안으로 줄어든다
+const ARM_MAX = { UpperArm: 0.25, LowerArm: 0.45 };   // 2026-12-21 사용자 "팔이나 다리가 찢어지는게 어색": 0.8/1.3 에서는 팔 밑에 막이 생겼다. 0.25/0.45 에서 막이 거의 사라짐(Codex before/after)
 function limitArms(c, rest) { const r = new THREE.Quaternion(), a = new THREE.Quaternion();
   for (const t of c.tracks) { const k = t.name.match(/^(UpperArm|LowerArm)([LR])\.quaternion$/), b = k && rest(k[1] + k[2]); if (!b) continue; r.copy(b.quaternion); const v = t.values;
     for (let i = 0; i < v.length; i += 4) { a.fromArray(v, i); const ang = r.angleTo(a); if (ang > ARM_MAX[k[1]]) { a.copy(r.clone().slerp(a, ARM_MAX[k[1]] / ang)); a.toArray(v, i); } } } }
