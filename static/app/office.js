@@ -122,8 +122,8 @@ const ARM_UP = -2.6, ARM_DOWN = -1.2, ELBOW = -0.6;
 const CALM_KEEP = 0.45, calmed = new WeakSet();
 // 팔 드는 동작 줄이기(사용자 2026-12-10 "기지개를 피거나 그러는게 mesh가 찢어지는 느낌"): 팔다리와 몸통이 한 덩어리 메시라 위팔이 rest 에서
 // 112~148°(Sit_Stretch, Cheer, Wave, Ask), 아래팔이 118~130°(Yawn, Sit_Slump) 돌면 어깨 둘레 면이 늘어져 띠가 생긴다. 모든 클립에서 팔 회전을
-// rest 기준 ARM_MAX 로 자른다(방향은 그대로). 타자 동작도 이 한도 안으로 줄어든다
-const ARM_MAX = { UpperArm: 0.25, LowerArm: 0.45 };   // 2026-12-21 사용자 "팔이나 다리가 찢어지는게 어색": 0.8/1.3 에서는 팔 밑에 막이 생겼다. 0.25/0.45 에서 막이 거의 사라짐(Codex before/after)
+// rest 기준 ARM_MAX 로 자른다(방향은 그대로)
+const ARM_MAX = { UpperArm: 0.8, LowerArm: 1.3 };   // 팔다리가 몸과 따로 리깅된 조각이라(make_chars.limb_pieces, 2026-12-21) 몸이 끌려가지 않는다
 function limitArms(c, rest) { const r = new THREE.Quaternion(), a = new THREE.Quaternion();
   for (const t of c.tracks) { const k = t.name.match(/^(UpperArm|LowerArm)([LR])\.quaternion$/), b = k && rest(k[1] + k[2]); if (!b) continue; r.copy(b.quaternion); const v = t.values;
     for (let i = 0; i < v.length; i += 4) { a.fromArray(v, i); const ang = r.angleTo(a); if (ang > ARM_MAX[k[1]]) { a.copy(r.clone().slerp(a, ARM_MAX[k[1]] / ang)); a.toArray(v, i); } } } }
@@ -176,7 +176,7 @@ function prepLook(m, look) {
     const dark = item === 'Backpack' && /_2$/.test(n.name) ? 0.72 : 1;
     const fix = mt => { mt = mt.clone(); const k = mt.name;
       if (k === 'Kit' || k === 'Coat') tint.push({ mt, base: mt.color.clone() });
-      else if (/^Char_/.test(k)) { mt.emissiveMap = mt.map; mt.emissive.setScalar(0.82); mt.color.setScalar(0.22); }
+      else if (/^Char_/.test(k)) { mt.emissiveMap = mt.map; mt.emissive.setScalar(0.66); mt.color.setScalar(0.34); }
       else if (k === 'Stick') mt.color.set(SPECIES[look.species].stick);   // 평평한 그림체: 명암 단차를 약하게(줄인 메시의 법선 얼룩도 가린다)
       else if (k === 'Skin') mt.color.set(look.skin); else if (k === 'Hair') mt.color.set(look.hairColor);
       else if (k === 'Shirt' || (k === 'Pants' && !item)) mt.color.set(look.skin);   // 새싹이는 옷 없이 몸 전체가 한 색
