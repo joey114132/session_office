@@ -129,6 +129,12 @@ def _cap(s, n):
     return s if len(s) <= n else s[:n] + f"\n… ({len(s) - n}자 생략)"
 
 
+def _code(lang, body):
+    """A fenced block whose fence is longer than any run of backticks inside it."""
+    f = "`" * max(3, 1 + max((len(m) for m in re.findall(r"`+", body)), default=0))
+    return f"{f}{lang}\n{body}\n{f}"
+
+
 def tool_text(name, inp):
     """What one tool call did, as markdown for the chat: the file and diff of an edit, the command of a shell run."""
     inp = inp if isinstance(inp, dict) else {}
@@ -138,12 +144,12 @@ def tool_text(name, inp):
         diff = "\n\n".join("\n".join(["- " + l for l in str(e.get("old_string", "")).split("\n")] +
                                      ["+ " + l for l in str(e.get("new_string", "")).split("\n")])
                            for e in edits if isinstance(e, dict))
-        return f"✏️ {name} `{path}`\n```diff\n{_cap(diff, 6000)}\n```"
+        return f"✏️ {name} `{path}`\n" + _code("diff", _cap(diff, 6000))
     if name == "Write":
-        return f"📝 Write `{path}`\n```\n{_cap(inp.get('content'), 6000)}\n```"
+        return f"📝 Write `{path}`\n" + _code("", _cap(inp.get("content"), 6000))
     if name == "Bash":
-        head = f"$ {inp['description']}\n" if inp.get("description") else ""
-        return f"💻 {head}```bash\n{_cap(inp.get('command'), 3000)}\n```"
+        head = f"$ {inp['description']}" if inp.get("description") else "Bash"
+        return f"💻 {head}\n" + _code("bash", _cap(inp.get("command"), 3000))
     if name in ("Read", "Glob", "Grep"):
         what = path or inp.get("pattern") or ""
         return f"🔎 {name} `{_cap(what, 300)}`"
@@ -156,7 +162,37 @@ def tool_text(name, inp):
                 f"{i}. **{_cap(o.get('label'), 200)}**" + (f" — {_cap(o.get('description'), 400)}" if o.get("description") else "")
                 for i, o in enumerate(opts, 1)]))
         return "❓ 질문\n\n" + "\n\n".join(parts)
-    return f"🔧 `{name}`\n```json\n{_cap(json.dumps(inp, ensure_ascii=False, indent=1), 1500)}\n```"
+    return f"🔧 `{name}`\n" + _code("json", _cap(json.dumps(inp, ensure_ascii=False, indent=1), 1500))
+
+
+def _codex_item(item, tools):
+    """Chat messages of one finished item in a Codex rollout (~/.codex/sessions, seen on codex-cli 0.169 to 0.177)."""
+    kind, iid = str(item.get("type")), str(item.get("id") or "")
+    role = {"UserMessage": "user", "AgentMessage": "assistant"}.get(kind)
+    texts = []
+    if role:
+        content = item.get("content") if isinstance(item.get("content"), list) else []
+        text = "\n".join(str(b.get("text") or "") for b in content if isinstance(b, dict)).strip()
+        return [{"role": role, "text": text, **({"id": iid} if iid else {})}] if text else []
+    if not tools:
+        return []
+    if kind == "CommandExecution" and isinstance(item.get("command"), list) and item["command"]:
+        texts = [tool_text("Bash", {"command": item["command"][-1]})]  # [shell, "-lc", command]
+    elif kind == "FileChange" and isinstance(item.get("changes"), dict):
+        for path, c in item["changes"].items():
+            c = c if isinstance(c, dict) else {}
+            if c.get("unified_diff"):  # the page colours lines that start with "+ " or "- "
+                diff = re.sub(r"^([+-])", r"\1 ", str(c["unified_diff"]).rstrip("\n"), flags=re.M)
+                texts.append(f"✏️ Edit `{path}`\n" + _code("diff", _cap(diff, 6000)))
+            elif c.get("move_path"):
+                texts.append(f"🔧 Move `{path}` to `{c['move_path']}`")
+            elif c.get("type") == "delete":
+                texts.append(f"🔧 Delete `{path}`")
+            else:
+                texts.append(tool_text("Write", {"file_path": path, "content": c.get("content")}))
+    elif kind == "McpToolCall":
+        texts = [tool_text(f"{item.get('server')}.{item.get('tool')}", item.get("arguments"))]
+    return [{"role": "tool", "text": t, **({"id": f"{iid}:{i}"} if iid else {})} for i, t in enumerate(texts)]
 
 
 def _parse(data: str, tools: bool = False) -> list[dict]:
@@ -167,6 +203,11 @@ def _parse(data: str, tools: bool = False) -> list[dict]:
         except ValueError:
             continue
         if not isinstance(d, dict):
+            continue
+        if d.get("type") == "event_msg":
+            p = d.get("payload")
+            if isinstance(p, dict) and p.get("type") == "item_completed" and isinstance(p.get("item"), dict):
+                out += _codex_item(p["item"], tools)
             continue
         role, att = d.get("type"), d.get("attachment")
         if d.get("isSidechain") or d.get("isMeta"):
@@ -198,7 +239,7 @@ def _parse(data: str, tools: bool = False) -> list[dict]:
 
 
 def read_messages(path, tail_bytes=400_000, keep=40, max_bytes=24_000_000, tools=False):
-    """Last user/assistant text messages of a Claude transcript; thinking and harness noise dropped.
+    """Last user/assistant text messages of a Claude or Codex transcript; thinking and harness noise dropped.
 
     tools: also the tool calls (role "tool") between them; `keep` still counts only text messages.
     Transcripts carry large tool results, so the tail read grows until `keep` messages are found or `max_bytes` is read.
@@ -320,10 +361,17 @@ def parse_setting(screen):
     return {"model": m.group(1), "effort": m.group(2) or ""} if m else None
 
 
-def setting_command(kind, value):
+def alias_ids(settings):
+    """{alias: full model id} from settings.json env; an older running Claude Code resolves a bare alias to an older model."""
+    env = settings.get("env") or {}
+    ids = {m: env.get(f"ANTHROPIC_DEFAULT_{m.upper()}_MODEL") for m in MODELS}
+    return {m: i for m, i in ids.items() if i and re.fullmatch(r"claude-[a-z0-9-]+", i)}
+
+
+def setting_command(kind, value, ids=None):
     """The slash command that changes a session's model or effort, or None for anything outside the fixed lists."""
     if kind == "model" and value in MODELS:
-        return f"/model {_MODEL_ARG.get(value, value)}"
+        return f"/model {(ids or {}).get(value) or _MODEL_ARG.get(value, value)}"
     if kind == "effort" and value in EFFORTS:
         return f"/effort {value}"
     return None
@@ -453,9 +501,11 @@ def parse_dialog(screen):
                                 ensure_ascii=False).encode())
     # several questions: older Claude Code draws "←  ☒ first  ☐ second  ✔ Submit  →" above the question,
     # newer (2026-12-09) draws "Ask  one ✔   many   Submit" with a "←/→ to switch" hint below
+    top = next((i for i in range(run["start"] - 1, -1, -1) if raw[i].startswith("───")), max(0, run["start"] - 8))  # the dialog's top rule
     tabs = (any(l.startswith("←") and l.endswith("→") for l in lines[max(0, run["start"] - 8):run["start"]])
             or any("←/→ to switch" in l for l in lines[run["start"]:])
-            or any(_TABLINE.match(l) for l in lines[max(0, run["start"] - 8):run["start"]]))
+            or run.get("submit") == "Next"  # only a dialog with more questions ends in Next
+            or bool(_TABLINE.search("\n".join(lines[top:run["start"]]))))
     # with option previews Claude Code ignores digit keys (2026-12-10): the pick is arrow keys and Enter.
     # Same when the cursor sits on the last row: that is the free-text row, which takes digits as text (2026-12-12)
     preview = (run.get("arrows") or any(_PREVIEW.search(l) for l in raw[run["start"]:run["start"] + len(run["options"]) + 12])
@@ -464,7 +514,8 @@ def parse_dialog(screen):
             "submit": run.get("submit"), "cursor": run.get("cursor", 1), "preview": preview}
 
 
-_TABLINE = re.compile(r"^\s*Ask\s{2,}\S.*\s{2,}Submit\s*$")  # "Ask  영상 종류   VoiceStudio   Submit" (2026-12-12, no hint line)
+# "Ask  영상 종류   VoiceStudio   Submit" (2026-12-12, no hint line); a narrow pane wraps it onto more lines (2026-12-22)
+_TABLINE = re.compile(r"^ *Ask {2,}\S[^\n]*(?:\n +\S[^\n]*){0,3}?(?: {2,}|\n +)Submit *$", re.M)
 _ARROW_ROW = re.compile(r"^(\s*)([❯›]\s|\s\s)(\S.*?)\s*$")
 
 

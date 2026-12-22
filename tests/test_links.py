@@ -118,6 +118,18 @@ class MultiSelectDialog(unittest.TestCase):
             self.assertTrue(state.parse_dialog(_fx(name))["tabs"], name)
         self.assertEqual(state.parse_dialog(_fx("dialog_tabs_v2_multi.txt"))["submit"], "Next")
 
+    def test_narrow_pane_wraps_the_tab_line(self):
+        """2026-12-22 w9:p3J, 39 columns: no "다음" button, so three ticked boxes could not be sent."""
+        s = _fx("dialog_tabs_narrow.txt")
+        self.assertTrue(state.parse_dialog(s)["tabs"])
+        self.assertTrue(state.parse_dialog(s.replace("       Next\n", ""))["tabs"])  # a one-choice question has no Next row
+        self.assertTrue(state.parse_dialog(s.replace("받아쓴 글   Submit", ""))["tabs"])  # tab line scrolled off: Next is enough
+        self.assertTrue(state.parse_dialog(_fx("dialog_tabs_narrow_submit.txt"))["tabs"])  # "Submit" alone on the second line
+        long = s.replace("       Next\n", "").replace("  │ 선택 가능)", "  │ 선택 가능)\n" + "  │ 긴 질문\n" * 20)
+        self.assertTrue(state.parse_dialog(long)["tabs"])
+        chat = "  Ask  questions\n  - one\n  then  Submit\n"  # the same words in the chat above must not hide 제출
+        self.assertFalse(state.parse_dialog(chat + _fx("dialog_multiselect_single.txt"))["tabs"])
+
 
 class PreviewDialog(unittest.TestCase):
     """미리보기 상자가 옆에 붙은 질문 창(2026-12-10 joey-c0): 숫자 '1' 을 19번 보내도 안 골라졌다. 화살표로 옮겨 Enter."""
@@ -125,7 +137,7 @@ class PreviewDialog(unittest.TestCase):
     def test_preview_column_is_cut_from_labels(self):
         d = state.parse_dialog(_fx("dialog_preview_side.txt"))
         self.assertTrue(d["preview"])
-        self.assertEqual([o["label"] for o in d["options"]], ["위에 정방향 + 아래 트리거", "지금 자세 유지", "먼저 3D 로 둘 다 보고"])
+        self.assertEqual([o["label"] for o in d["options"]], ["위에 버튼 + 아래 검색", "지금 자리 유지", "먼저 그림 둘 다 보고"])
         self.assertEqual(d["options"][0]["desc"], "(Recommended)")
         self.assertEqual(d["options"][2]["desc"], "결정")
         self.assertEqual(d["cursor"], 1)
@@ -151,7 +163,7 @@ class FreeTextCursor(unittest.TestCase):
     def test_question_and_tabs_of_new_tab_line(self):
         d = state.parse_dialog(_fx("dialog_freetext_cursor.txt"))
         self.assertTrue(d["tabs"])
-        self.assertTrue(d["question"].startswith("Black Noon Diaries"))
+        self.assertTrue(d["question"].startswith("My Video Channel"))
 
     def test_cursor_on_first_row_still_uses_digits(self):
         self.assertFalse(state.parse_dialog("질문?\n❯ 1. 가\n  2. 나\n  3. Type something\n")["preview"])
@@ -212,6 +224,13 @@ class MythosModel(unittest.TestCase):
         self.assertIn("mythos", state.MODELS)
         self.assertEqual(state.setting_command("model", "mythos"), "/model claude-mythos-5-2")
         self.assertEqual(state.setting_command("model", "opus"), "/model opus")
+
+    def test_alias_is_sent_as_the_id_the_settings_point_at(self):
+        # 2026-12-22: an already running older Claude Code turned "/model opus" into the previous Opus
+        ids = state.alias_ids({"env": {"ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6", "ANTHROPIC_DEFAULT_HAIKU_MODEL": "x; rm"}})
+        self.assertEqual(state.setting_command("model", "opus", ids), "/model claude-opus-5-6")
+        self.assertEqual(state.setting_command("model", "haiku", ids), "/model haiku")
+        self.assertEqual(state.setting_command("model", "mythos", ids), "/model claude-mythos-5-2")
 
 
 class NarrowSwitchQuestion(unittest.TestCase):

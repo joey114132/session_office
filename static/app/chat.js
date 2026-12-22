@@ -153,23 +153,26 @@ export function createChat({ api, refreshState, toast, viewer, paintAvatars }) {
 
   // ---------- 머리글의 모델과 effort: 지금 값은 터미널 상태줄에서 읽고, 바꾸면 그 세션에 /model, /effort 를 보낸다 ----------
   const MODELS = ['mythos', 'fable', 'opus', 'sonnet', 'haiku'], EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-  function fillSel(sel, list, cur, curLabel) {
-    const want = list.includes(cur) ? cur : '', key = list.join() + '|' + (want ? '' : curLabel);
-    if (sel.dataset.k !== key) { sel.dataset.k = key; sel.replaceChildren(); if (!want) { const o = el('option', '', curLabel || '알 수 없음'); o.value = ''; o.disabled = true; sel.append(o); } for (const v of list) { const o = el('option', '', v); o.value = v; sel.append(o); } }
+  const modelName = id => { const m = /^(?:claude-)?([a-z]+)-(\d+)(?:-(\d{1,2}))?(?![\d])/.exec(id || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1) + ' ' + m[2] + (m[3] ? '.' + m[3] : '') : id || ''; };   // opus-5-6 → Opus 5.6
+  function fillSel(sel, list, cur, curLabel, name = v => v) {
+    const want = list.includes(cur) ? cur : '', key = list.map(name).join() + '|' + (want ? '' : curLabel);
+    if (sel.dataset.k !== key) { sel.dataset.k = key; sel.replaceChildren(); if (!want) { const o = el('option', '', curLabel || '알 수 없음'); o.value = ''; o.disabled = true; sel.append(o); } for (const v of list) { const o = el('option', '', name(v)); o.value = v; sel.append(o); } }
     if (document.activeElement !== sel) sel.value = want;                                          // 고르는 중인 목록은 건드리지 않는다
   }
   function paintSet(c) {
     const b = $('setbtn'), bar = $('setbar'), st = c.setting; b.hidden = false; bar.hidden = !c.setOpen; b.setAttribute('aria-expanded', String(c.setOpen));
     for (const l of bar.querySelectorAll('label')) l.hidden = !st; if (!st) { b.textContent = '설정'; b.title = '세션 설정'; $('set-note').hidden = true; return; }   // Claude 가 아닌 세션: 닫기 단추만
-    b.textContent = st.model ? st.model.replace(/-\d.*$/, '') + (st.effort ? ' · ' + st.effort : '') : '모델 · effort'; b.title = st.model ? '모델 ' + st.model + (st.effort ? ', effort ' + st.effort : '') : '지금 값을 화면에서 읽지 못했습니다';
+    const ids = st.ids || {}, now = modelName(st.model), fam = MODELS.find(m => st.model.startsWith(m)) || '';
+    b.textContent = st.model ? now + (st.effort ? '\n' + st.effort : '') : '모델 · effort'; b.title = st.model ? '모델 ' + now + (st.effort ? ', effort ' + st.effort : '') : '지금 값을 화면에서 읽지 못했습니다'; b.setAttribute('aria-label', b.title);
     const off = c.setBusy || c.status === 'blocked', note = $('set-note');
-    fillSel($('set-model'), MODELS, MODELS.find(m => st.model.startsWith(m)) || '', st.model); fillSel($('set-effort'), EFFORTS, st.effort, st.effort);
+    fillSel($('set-model'), MODELS, !fam || !ids[fam] || modelName(ids[fam]) === now ? fam : '', now, v => modelName(ids[v]) || v);   // 옛 버전이면 지금 값을 따로 보여 주고 새 버전을 고를 수 있게 둔다
+    fillSel($('set-effort'), EFFORTS, st.effort, st.effort);
     $('set-model').disabled = $('set-effort').disabled = off; note.hidden = c.setBusy; note.textContent = off ? '질문에 답한 뒤에 바꿀 수 있습니다' : c.status === 'working' ? '하던 작업은 그대로 이어지고 다음 응답부터 적용됩니다. 새 세션의 기본값도 같이 바뀝니다' : '여기서 바꾸면 새로 만드는 세션의 기본값도 같이 바뀝니다';
   }
   async function setSetting(kind, value) {
     const p = pane, c = cur(); if (!p || !c || !value || c.setBusy) return; c.setBusy = true; paintSet(c);
     let r; try { r = await api('/api/setting', { pane: p, kind, value }); } catch (e) { r = { ok: false, detail: e.message || String(e) }; }
-    c.setBusy = false; toast(r && r.ok && /still open/.test(r.detail || '') ? '모델 전환 확인 창이 아직 떠 있습니다. 대화에서 답해 주세요' : r && r.ok ? (kind === 'model' ? '모델을 ' : 'effort 를 ') + value + ' 로 바꾸라고 보냈습니다' : r && r.detail === 'busy' ? '질문 창이 떠 있어 바꿀 수 없습니다' : '바꾸지 못했습니다');
+    c.setBusy = false; toast(r && r.ok && /still open/.test(r.detail || '') ? '모델 전환 확인 창이 아직 떠 있습니다. 대화에서 답해 주세요' : r && r.ok ? (kind === 'model' ? '모델을 ' : 'effort 를 ') + (kind === 'model' && c.setting && c.setting.ids && modelName(c.setting.ids[value]) || value) + ' 로 바꾸라고 보냈습니다' : r && r.detail === 'busy' ? '질문 창이 떠 있어 바꿀 수 없습니다' : '바꾸지 못했습니다');
     if (p === pane) { paintSet(c); clearTimeout(timer); timer = setTimeout(poll, 1500); }
   }
   $('setbtn').onclick = () => { const c = cur(); if (!c) return; c.setOpen = !c.setOpen; paintSet(c); };
@@ -282,7 +285,7 @@ export function createChat({ api, refreshState, toast, viewer, paintAvatars }) {
   function apply(c, d) {
     c.seq = d.seq; c.status = d.status || ''; c.screen = d.screen || ''; c.dialog = d.dialog && Array.isArray(d.dialog.options) && d.dialog.options.length ? d.dialog : null; c.activity = d.activity || ''; c.suggest = Array.isArray(d.suggest) ? d.suggest : [];
     c.links = Array.isArray(d.links) ? d.links.filter(okLink).map(l => ({ url: l.url, title: typeof l.title === 'string' ? l.title : '' })) : []; paintLinks(c);
-    c.setting = d.setting && typeof d.setting.model === 'string' ? { model: d.setting.model, effort: typeof d.setting.effort === 'string' ? d.setting.effort : '' } : null; paintSet(c);
+    c.setting = d.setting && typeof d.setting.model === 'string' ? { model: d.setting.model, effort: typeof d.setting.effort === 'string' ? d.setting.effort : '', ids: d.setting.ids || {} } : null; paintSet(c);
     const changed = [];
     if (d.summaries && typeof d.summaries === 'object') for (const [id, l] of Object.entries(d.summaries)) {
       const clean = Array.isArray(l) ? l.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).slice(0, 4) : []; if (clean.length && JSON.stringify(c.sums[id]) !== JSON.stringify(clean)) { c.sums[id] = clean; changed.push(id); } }

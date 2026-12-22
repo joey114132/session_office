@@ -149,6 +149,15 @@ def mark_open_dialogs(agents: list[dict], get_screen: Callable[[str], str | None
 RESUME_TEXT = "계정을 바꿨습니다. 멈춘 곳에서 그대로 이어서 계속해 주세요."
 
 
+def model_ids() -> dict[str, str]:
+    """Full id each model choice stands for right now ({} when the settings cannot be read: the bare alias still works)."""
+    try:
+        with open(os.path.expanduser("~/.claude/settings.json")) as f:
+            return {**state._MODEL_ARG, **state.alias_ids(json.load(f))}
+    except (OSError, ValueError):
+        return {}
+
+
 def limited_panes(agents: list[dict], get_screen: Callable[[str], str | None]) -> list[str]:
     """Panes that stopped on the usage-limit notice and are waiting, i.e. the ones to nudge after an account switch.
 
@@ -338,7 +347,8 @@ def build_stamp(static: str = STATIC) -> str:
 def transcript_path(sid: str) -> str:
     if not sid or not all(c.isalnum() or c == "-" for c in sid):
         return ""
-    hits = glob.glob(os.path.expanduser(f"~/.claude/projects/*/{sid}.jsonl"))
+    hits = (glob.glob(os.path.expanduser(f"~/.claude/projects/*/{sid}.jsonl"))
+            or glob.glob(os.path.expanduser(f"~/.codex/sessions/*/*/*/rollout-*-{sid}.jsonl")))
     return max(hits, key=os.path.getmtime) if hits else ""
 
 
@@ -710,7 +720,7 @@ class App:
         out["seq"] = ack_seq(a)  # which finished turn this snapshot shows: the page acks only that one
         out["links"] = self.kept_links(sid) if sid else []
         # an unreadable status line (a panel or dialog covers it) still gives the selectors, with the current value unknown
-        out["setting"] = (self.setting(pane, raw) or {"model": "", "effort": ""}) if a.get("agent") == "claude" else None
+        out["setting"] = {**(self.setting(pane, raw) or {"model": "", "effort": ""}), "ids": model_ids()} if a.get("agent") == "claude" else None
         ided = state.with_ids(msgs)
         # replies fitted to what the session said last; only when it is the owner's turn
         texts = [m for m in ided if m["role"] != "tool"]
@@ -979,7 +989,7 @@ class Handler(BaseHTTPRequestHandler):
                 log.info("interrupt %s: %s", pane, ok)
                 return self._json(200 if ok else 409, {"ok": ok})
             if u.path == "/api/setting":
-                cmd = state.setting_command(data.get("kind"), data.get("value"))
+                cmd = state.setting_command(data.get("kind"), data.get("value"), model_ids())
                 a = self.app.find(pane)
                 if not cmd or a.get("agent") != "claude":
                     return self._json(400, {"ok": False, "detail": "unknown setting"})

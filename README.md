@@ -47,7 +47,7 @@ When many agent sessions run in parallel, finding the one that finished or got s
   </tr>
 </table>
 
-<sub>All screenshots use made-up sessions; no real project is shown. The interface text is in Korean.</sub>
+<sub>All screenshots use made-up sessions; no real project is shown. The interface is available in English and Korean.</sub>
 
 <p align="center"><img src="docs/chars.png" alt="The four characters: Pocketbot, Kinoko, Mongle and Komi" width="100%"></p>
 
@@ -114,7 +114,7 @@ The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's stat
 - Python 3.12 or newer. Only the standard library is used, so there is nothing to `pip install`.
 - herdr, the terminal workspace the sessions run in
 - Tailscale, the private network between the computer and the phone
-- Claude Code (`claude`). Codex sessions also appear, but the chat view reads Claude transcripts.
+- Claude Code (`claude`). Codex (`codex`, signed in with ChatGPT) works too: start it from **+**, read its replies, commands and file edits, and send it prompts. The usage meter, model picker and account switch are Claude only.
 
 ## 1. Install and use herdr
 

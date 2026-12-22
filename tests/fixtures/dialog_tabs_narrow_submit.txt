@@ -1,0 +1,12 @@
+────────────────────────────────────────
+  Ask  색상 ✔   크기 ✔   받아쓴 글 ✔
+   Submit
+
+  색상:       빨강
+  크기:       보통
+  받아쓴 글:  시간 표시
+
+  ❯ 1. Submit answers
+    2. Cancel
+
+  enter to select · esc to cancel
