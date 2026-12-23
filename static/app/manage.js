@@ -1,9 +1,9 @@
 // 세션 관리 창: 새 세션(일꾼) 만들기와 닫은 세션 다시 열기
 const $ = id => document.getElementById(id);
-const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 import { SPECIES } from './look.js';
 const short = p => String(p || '').replace(/^\/home\/[^/]+/, '~');
-function ago(sec) { const m = Math.max(1, Math.round((Date.now() / 1000 - sec) / 60)); return m < 60 ? m + '분 전' : m < 60 * 24 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
+export function ago(sec) { const m = Math.max(1, Math.round((Date.now() / 1000 - sec) / 60)); return m < 60 ? m + '분 전' : m < 60 * 24 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
 
 export function createManage({ api, toast, pushLayer, popLayer, refresh }) {
   const box = $('mk'), btn = $('new-btn'); let busy = false;

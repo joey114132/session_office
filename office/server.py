@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import parse_qs, unquote, urlparse
 
-from office import accounts, field, herdr, manage, state, suggest
+from office import accounts, field, herdr, manage, search, state, suggest
 
 log = logging.getLogger("session_office")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -399,6 +399,7 @@ class App:
         self.suggester = suggest.Suggester()
         self.summarizer = suggest.Suggester(suggest.ask_summary)
         self._limited: tuple[float, list[str]] = (0.0, [])
+        self.search_lock = threading.Lock()
         self.switch_lock = threading.Lock()  # one switch at a time: the watcher and a manual switch must not interleave
         self.spent_file = os.path.join(CONF, "spent.json")  # when each account last ran out, and the last switch time
         try:
@@ -473,6 +474,22 @@ class App:
             h = manage.history(os.path.expanduser("~/.claude/projects"), live)
             self._history = (time.time(), h)
         return [{**x, "title": self.names.get(x["sid"], x["title"])} for x in h]  # a name the owner gave stays after closing
+
+    def search(self, query: str) -> list[dict]:
+        """Sessions, open or closed, where the words were said; `pane` is '' for a closed one. One search at a time."""
+        live = {(a.get("agent_session") or {}).get("value"): a["pane_id"] for a in self.agents()}
+        with self.search_lock:
+            found = search.find(os.path.expanduser("~/.claude/projects"), query, self.names)
+        return [{**x, "pane": live.get(x["sid"], "")} for x in found]
+
+    def closed(self, sid) -> dict | None:
+        """A closed session by id, however old (the history list holds only the newest ones)."""
+        path = transcript_path(sid) if isinstance(sid, str) and manage.valid_sid(sid) else ""
+        if "/.claude/projects/" not in path or any((a.get("agent_session") or {}).get("value") == sid for a in self.agents()):
+            return None
+        st = os.stat(path)
+        d = manage.describe(path, sid, st.st_mtime, st.st_size)
+        return d and {**d, "title": self.names.get(sid, d["title"])}
 
     def folders(self) -> list[str]:
         """Folders to offer for a new session: where sessions run now and ran lately."""
@@ -841,6 +858,9 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/api/history":
                 if self._authed():
                     self._json(200, {"history": self.app.history(), "folders": self.app.folders(), "kinds": list(manage.KINDS)})
+            elif u.path == "/api/search":
+                if self._authed():
+                    self._json(200, {"sessions": self.app.search(q.get("q", [""])[0])})
             elif u.path == "/api/commands":
                 if self._authed():
                     self._json(200, {"skills": list_skills()})
@@ -928,7 +948,7 @@ class Handler(BaseHTTPRequestHandler):
                         self.app.set_species(pane, clean_species(data.get("species")))
                     return self._json(200 if ok else 400, {"ok": ok, "detail": detail, "pane": pane})
                 if act == "resume":
-                    h = next((x for x in self.app.history() if x["sid"] == data.get("sid")), None)
+                    h = self.app.closed(data.get("sid"))
                     if not h:
                         return self._json(404, {"ok": False, "detail": "no such closed session"})
                     cwd = manage.valid_cwd(h["cwd"], os.path.expanduser("~"))  # Claude finds a session only from its own folder

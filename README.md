@@ -72,6 +72,7 @@ The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's stat
 - A dog next to the desk for each running subagent, a cat for each background shell command.
 - Tap the **?** or **!** counter at the top to jump to the next session in that state.
 - The header shows how much of your weekly and 5-hour Claude usage is left.
+- **Search past chats** at the top finds words you or Claude said in any Claude session, open or closed. Tap a result to open that session; a closed one is started again.
 - English or Korean UI, light or dark theme: open **Settings** with the gear button (top bar on wide screens, above the zoom buttons on phones). The language follows your browser until you pick one.
 
 **The chat**
@@ -113,6 +114,7 @@ The server polls [herdr](https://github.com/herdrdev/herdr) for each pane's stat
 - A Linux machine (developed on Ubuntu 24.04)
 - Python 3.12 or newer. Only the standard library is used, so there is nothing to `pip install`.
 - herdr, the terminal workspace the sessions run in
+- [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`), for searching past chats. Everything else works without it.
 - Tailscale, the private network between the computer and the phone
 - Claude Code (`claude`). Codex (`codex`, signed in with ChatGPT) works too: start it from **+**, read its replies, commands and file edits, and send it prompts. The usage meter, model picker and account switch are Claude only.
 

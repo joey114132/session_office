@@ -60,6 +60,12 @@ const EN = new Map(Object.entries({
   '질문 창이 닫혔습니다. 쓰던 답은 보내지 않았습니다. 지시로 보내려면 다시 보내 주세요.': 'The question closed, so your answer was not sent. Send again to send it as a prompt.',
   '터미널에 선택 창이 떠 있어 보내지 않았습니다. 터미널에서 먼저 골라 주세요.': 'A dialog is open in the terminal, so nothing was sent. Pick there first.',
   ' 실행': ' on the server computer',
+  '대화 검색': 'Search chats', '세션에서 나눈 말 찾기': 'Search past chats', '찾을 말': 'Words to find', '찾기': 'Search', '열린 세션과 닫은 세션에서 나눈 말을 모두 찾습니다': 'Searches everything said in open and closed sessions',
+  '두 글자 이상 적어 주세요': 'Type at least two characters', '찾는 중입니다…': 'Searching…', '그 말이 나온 세션이 없습니다': 'No session has those words', '열려 있음': 'Open', '닫힘': 'Closed', '제목에 있음': 'In the title',
+  '검색하려면 서버 컴퓨터에 ripgrep(rg)을 설치해 주세요': 'Install ripgrep (rg) on the server computer to search',
+  '찾지 못했습니다. 더 긴 낱말로 다시 찾아 주세요': 'The search did not finish. Try a longer word', '그 세션이 방금 닫혔습니다. 다시 찾아 주세요': 'That session just closed. Search again',
+  '닫은 세션을 다시 여는 중입니다': 'Reopening the closed session', '세션이 아직 나타나지 않았습니다. 잠시 뒤 사무실에서 확인해 주세요': 'The session has not appeared yet. Check the office in a moment',
+  '리셋권 화면 열기 ↗': 'Open the reset page ↗',
 }));
 
 const PAT = [
@@ -77,6 +83,8 @@ const PAT = [
   [/^사용 한도에 걸려 (.+) 계정으로 자동 전환했습니다/, 'Hit the usage limit; switched to $1'], [/\. (\d+)개 세션에 이어서 하라고 보냈습니다/, '. Told $1 sessions to carry on'],
   [/^계정 자동 전환에 실패했습니다: /, 'Automatic account switch failed: '], [/^\S+ ?에 닿지 않습니다: /, 'Cannot reach the server: '],
   [/^(\d+)개 세션이 사용 한도에 걸려 멈췄습니다$/, '$1 sessions stopped at the usage limit'], [/^(.+)\(으\)로 바꾸고 이어가기$/, 'Switch to $1 and continue'],
+  [/^(\d+)번 나옴$/, '$1 matches'], [/^(\d+\/\d+ \d+:\d+) · 나$/, '$1 · Me'], [/^열지 못했습니다: /, 'Could not open: '],
+  [/^12\/25 16:59까지\. 열기만 하고 쓰지는 않습니다\./, 'Until 12/25 16:59 KST. This only opens the page.'], [/ 브라우저가 (\S+) 로그인인지 확인하세요\.$/, ' Check that the browser is logged in as $1.'],
   [/^로그인 (\d+)월 (\d+)일까지$/, 'Login valid until $1/$2'], [/주간 한도 (\d+)% 남음/g, 'Weekly limit $1% left'], [/5시간 한도 (\d+)% 남음/g, '5-hour limit $1% left'],
   [/ \(([^()]+) 초기화\)/g, ' (resets $1)'], [/^Claude 계정: /, 'Claude account: '], [/^(.+) 계정으로 바꿉니다$/, 'Switch to $1'],
   [/^계정을 바꿨습니다\. (\d+)개 세션이 이어서 진행합니다$/, 'Account switched. $1 sessions will carry on'], [/^바꾸지 못했습니다: /, 'Could not switch: '],

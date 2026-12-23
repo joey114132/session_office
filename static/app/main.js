@@ -5,6 +5,7 @@ import { createChat } from '/static/app/chat.js';
 import { lookFor, dressFor, fieldLabel } from '/static/app/look.js';
 import { createViewer } from '/static/app/viewer.js';
 import { createManage } from '/static/app/manage.js';
+import { createFind } from '/static/app/find.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -21,7 +22,7 @@ localStorage.removeItem("so_token");
 
 async function realApi(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Office": "1", "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined, cache: "no-store", signal: AbortSignal.timeout(body ? 30000 : 15000) });   // 끊긴 요청이 단추를 계속 잠그지 않게
+    body: body ? JSON.stringify(body) : undefined, cache: "no-store", signal: AbortSignal.timeout(path.startsWith("/api/search") ? 45000 : body ? 30000 : 15000) });   // 끊긴 요청이 단추를 계속 잠그지 않게
   const j = await r.json();
   if (!r.ok && !("ok" in j)) throw new Error(j.error || r.status);
   return j;
@@ -42,6 +43,8 @@ addEventListener("popstate", () => { if (ignorePops > 0) { ignorePops--; if (!ig
 const viewer = createViewer({ push: pushLayer, pop: popLayer });
 const chat = createChat({ api, refreshState: () => tick(), toast, viewer, paintAvatars: () => paintAvatars() });
 const manage = createManage({ api, toast, pushLayer, popLayer, refresh: () => tick() });
+const find = createFind({ api, toast, pushLayer, popLayer, nameOf: p => (sessions.find(s => s.pane === p) || {}).name, openPane: p => sessions.some(s => s.pane === p) && (whenSettled(() => window.__openPane(p)), true),
+  openWhenReady: async p => { for (let i = 0; i < 30; i++) { if (window.__openPane(p)) return true; await new Promise(r => setTimeout(r, 1000)); await tick(); } return false; } });
 initSettings({ pushLayer, popLayer });
 const view = s => ({ ...s, color: COLOR[s.state], label: LABEL[s.state], fieldLabel: fieldLabel(s.field) });
 // ---------- 세션 닫기: 꾹 눌러 집은 일꾼을 아래 가운데 휴지통에 놓는다 ----------
@@ -104,7 +107,7 @@ function openSheet(pane, o = {}) {
   document.body.classList.add("open"); sessionStorage.setItem("office.open", pane); if (!was) pushLayer("sheet", () => closeSheet(true));
   if (office) { office.setSelected(pane); office.lockLayout = true; office.resize(); }   // 패널이 열려 무대가 줄어든 크기를 먼저 반영한 뒤 카메라 목표를 잡는다
   if (office) office.follow = true; flyPane = pane; tryFly();   // 열면 그 일꾼에게 다가가고, 열려 있는 동안 따라간다
-  chat.open(pane, view(s)); render();
+  chat.open(pane, view(s)); find.opened(pane); render();
 }
 // 안드로이드 앱이 알림을 눌렀을 때 이미 떠 있는 페이지에서 그 세션을 연다(새로고침 없음, 다른 대화의 쓰던 글은 세션별 초안이라 그대로). 디버그용이 아니라 항상 있다
 window.__openPane = pane => {
@@ -375,9 +378,18 @@ function renderAcct() {
     li.appendChild(b); ul.appendChild(li);
   });
 }
+// 2026 연말 선물 리셋권: claude.ai 설정 화면에서만 쓸 수 있다. 터미널의 /limit-reset 은 5시간 한도만 푸는 다른 기능이라 쓰지 않는다
+const RESET_UNTIL = Date.parse("2026-12-24T23:59:00-08:00");
+function renderReset() {
+  const a = $("acct-reset"); a.hidden = Date.now() > RESET_UNTIL; if (a.hidden) return;
+  const cur = account && account.current;
+  a.querySelector("small").textContent = "12/25 16:59까지. 열기만 하고 쓰지는 않습니다." + (cur ? " 브라우저가 " + cur + " 로그인인지 확인하세요." : "");
+}
 function openAcct() {
+  renderReset();
   const m = $("acct"), btn = $("acct-btn"), r = btn.getBoundingClientRect(), w = Math.min(320, innerWidth - 20);
   m.hidden = false; btn.setAttribute("aria-expanded", "true"); m.style.top = Math.round(Math.max(r.bottom, document.querySelector("header .top").getBoundingClientRect().bottom) + 6) + "px";
+  m.style.maxHeight = "calc(100dvh - " + (parseFloat(m.style.top) + 10) + "px)"; m.style.overflowY = "auto";
   m.style.right = Math.round(Math.min(Math.max(10, innerWidth - r.right), innerWidth - w - 10)) + "px";
   pushLayer("acct", () => closeAcct(true)); (m.querySelector("[aria-current=true]") || m.querySelector("button")).focus();
 }
@@ -387,7 +399,7 @@ function closeAcct(fromPop, noFocus) {
 }
 $("acct-btn").onclick = e => { e.stopPropagation(); if ($("acct").hidden) openAcct(); else closeAcct(); };
 $("acct").addEventListener("keydown", e => {
-  const bs = [...$("acct").querySelectorAll("button")], i = bs.indexOf(document.activeElement); if (!bs.length) return;
+  const bs = [...$("acct").querySelectorAll("button, a:not([hidden])")], i = bs.indexOf(document.activeElement); if (!bs.length) return;
   if (e.key === "ArrowDown") { e.preventDefault(); bs[(i + 1) % bs.length].focus(); } else if (e.key === "ArrowUp") { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
   else if (e.key === "Home") { e.preventDefault(); bs[0].focus(); } else if (e.key === "End") { e.preventDefault(); bs.at(-1).focus(); }
 });

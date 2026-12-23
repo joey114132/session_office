@@ -98,6 +98,29 @@ def _first_user_text(head: str) -> str:
     return ""
 
 
+def describe(path: str, sid: str, mtime: float, size: int) -> dict | None:
+    """{sid, title, cwd, mtime, kb} of one transcript, or None when it is not a session the owner can reopen."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(200_000).decode("utf-8", "replace")
+            entry = _ENTRY.search(head)
+            if entry and entry.group(1) != "cli":
+                return None
+            fh.seek(max(0, size - 400_000))
+            tail = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+    titles = _TITLE.findall(tail) or _TITLE.findall(head) or _CUSTOM.findall(tail) or _CUSTOM.findall(head)
+    cwd = _CWD.search(head) or _CWD.search(tail)
+    title = json.loads(titles[-1]) if titles else _first_user_text(head)
+    if not title:
+        return None  # nothing was ever said in it
+    cwd = json.loads(cwd.group(1)) if cwd else ""
+    if not cwd or any(part.startswith(".") for part in cwd.split("/")):
+        return None  # a session can only be resumed from its own folder; hidden folders belong to tools
+    return {"sid": sid, "title": clean_label(title, 60), "cwd": cwd, "mtime": int(mtime), "kb": size // 1024}
+
+
 def history(root: str, live: set, limit: int = 30, min_bytes: int = 20_000) -> list[dict]:
     """Closed Claude sessions under `root` (~/.claude/projects), newest first: [{sid, title, cwd, mtime, kb}].
 
@@ -128,24 +151,7 @@ def history(root: str, live: set, limit: int = 30, min_bytes: int = 20_000) -> l
     for mtime, size, sid, path in sorted(found, reverse=True):
         if len(out) >= limit:
             break
-        try:
-            with open(path, "rb") as fh:
-                head = fh.read(200_000).decode("utf-8", "replace")
-                entry = _ENTRY.search(head)
-                if entry and entry.group(1) != "cli":
-                    continue
-                fh.seek(max(0, size - 400_000))
-                tail = fh.read().decode("utf-8", "replace")
-        except OSError:
-            continue
-        titles = _TITLE.findall(tail) or _TITLE.findall(head) or _CUSTOM.findall(tail) or _CUSTOM.findall(head)
-        cwd = _CWD.search(head) or _CWD.search(tail)
-        title = json.loads(titles[-1]) if titles else _first_user_text(head)
-        if not title:
-            continue  # nothing was ever said in it
-        cwd = json.loads(cwd.group(1)) if cwd else ""
-        if not cwd or any(part.startswith(".") for part in cwd.split("/")):
-            continue  # a session can only be resumed from its own folder; hidden folders belong to tools
-        out.append({"sid": sid, "title": clean_label(title, 60), "cwd": cwd,
-                    "mtime": int(mtime), "kb": size // 1024})
+        h = describe(path, sid, mtime, size)
+        if h:
+            out.append(h)
     return out
